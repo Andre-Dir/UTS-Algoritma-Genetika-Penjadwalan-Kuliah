@@ -28,7 +28,16 @@ def parse_dataset(raw):
     def unique(rows,key):
         ids=[r[key].strip() for r in rows]
         if any(not x for x in ids) or len(ids)!=len(set(ids)): raise ValueError(f'{key} kosong atau duplikat')
-    cr=read(FILES[0],['ID_MK','Kode_MK','Nama_Mata_Kuliah','ID_Kelas','Semester','SKS','Jumlah_Mahasiswa','ID_Dosen_Pengampu','Status_Kelas'])
+    # Dukungan skema UTS lama dan dataset UAS final 58 matkul (tanpa mengubah CSV).
+    cr=read(FILES[0],['ID_MK','Kode_MK','ID_Kelas','SKS','Status_Kelas'])
+    aliases={'Nama_Mata_Kuliah':'Nama','Jumlah_Mahasiswa':'peserta','ID_Dosen_Pengampu':'ID_Dosen'}
+    for r in cr:
+        for canonical, alias in aliases.items():
+            if canonical not in r and alias not in r:
+                raise ValueError(f'{FILES[0]}: kolom {canonical} atau {alias} wajib tersedia')
+            if canonical not in r:
+                r[canonical]=r[alias]
+        r.setdefault('Semester','Tidak tersedia')
     tr=read(FILES[1],['ID_Dosen','Nama_Dosen']); rr=read(FILES[2],['ID_Ruang','Nama_Ruangan','Kapasitas_Simulasi'])
     dr=read(FILES[3],['ID_Hari','Nama_Hari']); sr=read(FILES[4],['ID_Slot','Jam_Mulai','Jam_Selesai'])
     for rows,key in [(cr,'ID_MK'),(tr,'ID_Dosen'),(rr,'ID_Ruang'),(dr,'ID_Hari'),(dr,'Nama_Hari'),(sr,'ID_Slot')]: unique(rows,key)

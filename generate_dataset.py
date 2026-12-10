@@ -1,4 +1,4 @@
-"""Memperluas 20 sesi sumber menjadi 60 sesi; tambahan selalu SIMULASI."""
+"""Generator arsip simulasi 60 sesi. Output terpisah; tidak menimpa dataset final 58."""
 import csv
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
@@ -6,10 +6,10 @@ ROOT=Path(__file__).resolve().parent
 def read(name):
     with (ROOT/'data'/name).open(encoding='utf-8-sig',newline='') as f: return list(csv.DictReader(f))
 def write(name,rows):
-    with (ROOT/'data_uas'/name).open('w',encoding='utf-8-sig',newline='') as f:
+    with (ROOT/'data_simulasi_60_arsip'/name).open('w',encoding='utf-8-sig',newline='') as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 def main():
-    (ROOT/'data_uas').mkdir(exist_ok=True)
+    (ROOT/'data_simulasi_60_arsip').mkdir(exist_ok=True)
     courses=read('mata_kuliah.csv'); teachers=read('dosen.csv'); rooms=read('ruangan.csv'); days=read('hari.csv')
     names='Pemrograman Dasar|Matematika Diskrit|Logika Informatika|Pengantar Teknologi Informasi|Aljabar Linear|Struktur Data|Arsitektur Komputer|Jaringan Komputer|Basis Data I|Interaksi Manusia Komputer|Kecerdasan Buatan|Pengolahan Citra Digital|Sistem Informasi|Keamanan Jaringan|Pemrograman Berorientasi Objek|Analisis Algoritma|Pemrograman Mobile|Data Mining|Komputasi Awan Lanjut|Sistem Terdistribusi|Pembelajaran Mesin|Visualisasi Data|Komputasi Paralel|Audit Sistem Informasi|Pengujian Perangkat Lunak|Internet of Things|Sistem Pendukung Keputusan|Sistem Pakar|Pemodelan dan Simulasi|Teknologi Multimedia|Forensik Digital|Analisis Data|Pengembangan Game|Pemrograman API|Manajemen Basis Data|Rekayasa Kebutuhan|Kewirausahaan Teknologi|Big Data|Kriptografi|Metodologi Penelitian'.split('|')
     for i,name in enumerate(names):

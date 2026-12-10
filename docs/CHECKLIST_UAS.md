@@ -1,14 +1,7 @@
-# Pemetaan ketentuan PDF UAS → implementasi
+# Checklist UAS dataset 58
 
-| Ketentuan (hal. 2–3) | Implementasi | Status |
-|---|---|---|
-| Skala sekitar 60 mata kuliah, 20 dosen, 10 ruang | `data_uas/` | Tersedia; tambahan simulasi, verifikasi data resmi diperlukan |
-| Fitness berbobot dan soft constraint | `Objective.evaluate` | Tersedia, diuji |
-| Minimal dua perbaikan operator | Mutasi adaptif + repair | Tersedia, diuji mesin |
-| Eksperimen populasi/Pc/Pm/seleksi | `src/experiments_uas.py` | Tersedia, smoke test berhasil |
-| Minimal 30 run konfigurasi terbaik | Default konfirmasi 30 seed/metode | Skrip tersedia, eksperimen penuh belum dijalankan |
-| Pembanding, mean, SD, waktu | AG UTS asli, skor akhir bersama | Tersedia, smoke test berhasil |
-| Statistik opsional | Wilcoxon berpasangan | Tersedia; perlu data eksperimen akhir |
-| UI unggah, parameter, grafik, unduh | `app.py` | Kode tersedia; browser belum diuji |
-| Kode, data, skrip reproduktif | Paket ini | Tersedia |
-| Laporan, video, presentasi, peer assessment, repositori | Tugas kelompok lanjutan | Belum dibuat/dikirim |
+- Dataset final kelompok 58 sesi (mendekati target 60), 20 dosen, 10 ruang; asumsi simulasi tetap dilabeli.
+- Fitness berbobot, mutasi adaptif, repair, operator mandiri, AG UTS pembanding: tersedia.
+- OFAT 8 konfigurasi, konfirmasi 30 seed per metode, statistik deskriptif dan Wilcoxon: lihat hasil/eksperimen_uas_58.
+- Streamlit, unggah ZIP, pengaturan parameter, grafik dan unduh: kode tersedia; browser belum diuji di lingkungan ini.
+- Laporan artikel JSI, video, presentasi, peer assessment dan push GitHub: perlu diperbarui oleh kelompok.

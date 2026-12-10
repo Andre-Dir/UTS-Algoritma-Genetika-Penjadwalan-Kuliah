@@ -1,0 +1,44 @@
+{
+  "chosen_label": "population_size=200",
+  "chosen_config": {
+    "population_size": 200,
+    "max_generations": 10,
+    "crossover_rate": 0.8,
+    "mutation_rate": 0.05,
+    "selection": "tournament",
+    "crossover": "uniform",
+    "elitism": 2,
+    "tournament_size": 3,
+    "preference_weight": 1,
+    "gap_weight": 1,
+    "hard_weight": 10000,
+    "adaptive": true,
+    "repair": true
+  },
+  "statistical_test": {
+    "n": 30,
+    "metode": "Wilcoxon signed-rank, dua sisi, penalti UAS berpasangan",
+    "p_value": 1.862645149230957e-09,
+    "statistic": 0.0,
+    "catatan": "Interpretasi eksploratif; uji paired, seed konfirmasi terpisah dari screening."
+  },
+  "screen_runs": 5,
+  "confirm_runs": 30,
+  "seed_awal": 101,
+  "seed_jadwal_terbaik": 122,
+  "penalti_jadwal_terbaik": 30,
+  "sha256_data": {
+    "mata_kuliah.csv": "4468677205ef12fb93eb8a05efdb680a29beb180cfed4764d1359590b7ed92c1",
+    "dosen.csv": "c7bb8e36cd6e2e028c175291a6f839cd3c965f63e113f2707b29ce4835ee4107",
+    "ruangan.csv": "9e4e5e080e67d3bc42f930c0e7ea8c07e5b75de095fb466f02a3391797941c67",
+    "hari.csv": "b48bf1a05a5b54549c34a9cd3576c47e92c53a2f76e01975102f8d0deebd97fd",
+    "slot_jam.csv": "376ae39306bfd56e217678d07d37337bd24feca93b77f3fc834506f5a747306c",
+    "preferensi_dosen.csv": "e06bfa7d3f0628b3ab6736266a1cddf92a14abbeab975616620d976556704296"
+  },
+  "data": "data_uas",
+  "jumlah_sesi": 58,
+  "jumlah_dosen": 20,
+  "jumlah_ruang": 10,
+  "memenuhi_30_run": true,
+  "catatan": "Data bawaan sebagian simulasi; bandingkan skor akhir memakai objektif UAS yang sama."
+}

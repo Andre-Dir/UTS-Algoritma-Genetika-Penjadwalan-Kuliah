@@ -42,7 +42,7 @@ def controls(key,experiment_mode=False):
 with st.sidebar:
     st.markdown('<div class="brand-title">◈ GENE<span>TICA</span></div><div class="brand-sub">TIMETABLE OPTIMIZER / UAS</div>',unsafe_allow_html=True)
     page=st.radio('Menu',['Beranda','Dataset & Aturan','Optimasi AG','Jadwal Kuliah','Eksperimen & Pembanding','Panduan'])
-    st.divider(); source=st.radio('Dataset aktif',['UAS bawaan (simulasi)','UTS asli (20 sesi)','Unggah ZIP CSV'])
+    st.divider(); source=st.radio('Dataset aktif',['UAS final (58 matkul)','UTS asli (20 sesi)','Unggah ZIP CSV'])
     uploaded=st.file_uploader('Dataset ZIP',type='zip') if source=='Unggah ZIP CSV' else None
     if source=='Unggah ZIP CSV' and uploaded is None: st.info('Unggah ZIP berisi CSV sesuai template.'); st.stop()
     try:
@@ -59,7 +59,7 @@ with st.sidebar:
     st.caption(f'{len(data.courses)} sesi • {len(data.teachers)} dosen • {len(data.rooms)} ruang')
     st.caption('Hasil berlaku untuk dataset aktif.')
 
-if source!='Unggah ZIP CSV': st.warning('Dataset bawaan mengandung asumsi simulasi. Preferensi UAS dan entitas tambahan bukan jadwal resmi.')
+if source!='Unggah ZIP CSV': st.warning('Dataset bawaan memuat asumsi simulasi atau referensi. Kapasitas ruang dan preferensi tidak diklaim sebagai data resmi.')
 if not data.preferences: st.info('Tidak ada preferensi dosen pada dataset aktif; penalti preferensi menjadi nol.')
 
 if page=='Beranda':
@@ -72,7 +72,7 @@ if page=='Beranda':
     st.write('H = total bentrok keras; P = slot mengajar di luar preferensi; J = slot kosong di antara perkuliahan pada hari yang sama. Bobot hard otomatis minimal melebihi batas atas seluruh penalti soft.')
     st.info('Jadwal valid jika H = 0, walaupun fitness kurang dari 1 karena soft constraint.')
 elif page=='Dataset & Aturan':
-    hero('Dataset dan aturan','Periksa masukan, gunakan data bawaan atau unggah ZIP berisi CSV sesuai skema asli.')
+    hero('Dataset dan aturan','Periksa masukan, gunakan data bawaan atau unggah ZIP berisi CSV skema UTS atau UAS final.')
     st.download_button('Unduh template data UAS (ZIP)',dataset_zip(),file_name='template_data_uas.zip')
     tabs=st.tabs(['Mata kuliah','Dosen','Ruang','Slot','Preferensi'])
     with tabs[0]: frame([dict(ID=c.id,Kode=c.kode,Nama=c.nama,Kelas=c.kelas,Semester=c.semester,SKS=c.sks,Peserta=c.mahasiswa,Dosen='; '.join(c.dosen),Status=c.status_kelas) for c in data.courses])
@@ -107,7 +107,11 @@ elif page=='Jadwal Kuliah':
     r=st.session_state.get('result')
     if not r: st.info('Jalankan Optimasi AG atau Eksperimen terlebih dahulu.'); st.stop()
     records=schedule_records(r['jadwal'],*data.args(),data.teachers)
-    total=sum(r['pelanggaran'].values()); st.success('Valid: tidak ada bentrok keras.') if total==0 else st.error(f'Belum valid: {total} pelanggaran hard.')
+    total = sum(r['pelanggaran'].values())
+    if total == 0:
+        st.success('Valid: tidak ada bentrok keras.')
+    else:
+        st.error(f'Belum valid: {total} pelanggaran hard.')
     frame([dict(Kendala=k,Jumlah=v) for k,v in {**r['pelanggaran'],**r['soft']}.items()])
     filter_class=st.selectbox('Filter kelas',['Semua']+sorted({c.kelas for c in data.courses})); filter_room=st.selectbox('Filter ruang',['Semua']+[room.nama for room in data.rooms]); grid=[]
     for s,slot in enumerate(data.slots):
@@ -140,4 +144,4 @@ elif page=='Eksperimen & Pembanding':
 else:
     hero('Panduan GENETICA','Proyek UAS Algoritma Genetika')
     st.code('python -m pip install -r requirements.txt\npython -m streamlit run app.py',language='bash')
-    st.markdown('**Eksperimen CLI:** `python main.py --screen-runs 5 --confirm-runs 30 --generations 100`\n\n**Dashboard UTS arsip:** `python -m streamlit run app_uts.py`\n\n**Model:** satu gen menyimpan (hari, slot mulai, ruang), satu kromosom menyimpan semua sesi. Mutasi adaptif naik jika tidak ada perbaikan selama 5 generasi berturut-turut. Repair memindahkan gen yang konflik ke kandidat dengan bentrok lebih kecil. Elitisme mempertahankan solusi terbaik.\n\n**Pembanding:** AG UTS asli pada dataset dan parameter yang sama; berhenti saat hard = 0. Skor akhir keduanya dihitung dengan objektif UAS yang sama.\n\nLihat README untuk batasan data, metode eksperimen, dan checklist penyerahan.')
+    st.markdown('**Eksperimen CLI:** `python main.py --screen-runs 5 --confirm-runs 30 --generations 10 --seed 101 --output hasil/eksperimen_uas_58`\n\n**Dashboard UTS arsip:** `python -m streamlit run app_uts.py`\n\n**Model:** satu gen menyimpan (hari, slot mulai, ruang), satu kromosom menyimpan semua sesi. Mutasi adaptif naik jika tidak ada perbaikan selama 5 generasi berturut-turut. Repair memindahkan gen yang konflik ke kandidat dengan bentrok lebih kecil. Elitisme mempertahankan solusi terbaik.\n\n**Pembanding:** AG UTS asli pada dataset dan parameter yang sama; berhenti saat hard = 0. Skor akhir keduanya dihitung dengan objektif UAS yang sama.\n\nLihat README untuk batasan data, metode eksperimen, dan checklist penyerahan.')

@@ -29,7 +29,7 @@ Dashboard UTS lama: `python -m streamlit run app_uts.py` (gunakan interpreter ve
 
 `data/` adalah 20 sesi, 8 dosen, 5 ruang dan 5 slot per hari dari proyek awal. Berkas Excel asli dipertahankan. Kapasitas dan beberapa kelompok kelas asli sudah berupa asumsi simulasi.
 
-`data_uas/` memuat 60 sesi, 20 dosen, 10 ruang dan 5 × 8 slot 50 menit (07.00–13.40). Ini **dataset uji hibrida**, bukan data resmi 60 mata kuliah: 20 sesi awal dipertahankan dan 40 sesi, 12 dosen serta 5 ruang tambahan diberi kode/status simulasi. Seluruh kapasitas ruang serta preferensi waktu dosen juga asumsi. Satu baris = satu sesi/kelas yang dijadwalkan; kelas A dan B yang berbeda harus tetap terpisah jika memiliki sesi berbeda. Kode kelas harus merepresentasikan kelompok mahasiswa yang benar agar bentrok dapat dideteksi. Tidak ada pemodelan waktu istirahat atau batasan ruang lab khusus; data bawaan memakai slot 50 menit berurutan. Dataset dapat dibangkitkan ulang secara deterministik dengan `python generate_dataset.py` (menimpa `data_uas/`, jangan gunakan jika sudah mengganti dengan data resmi).
+`data_uas/` berisi keenam CSV asli dari `Dataset_GENETICA_UAS_58_Matkul(1).zip` (tanpa mengubah satu byte pun). Terdapat 58 mata kuliah unik/sesi, 20 dosen, 10 ruang, 7 kelompok kelas (TI-01–TI-07), 5 hari × 12 slot 50 menit (07.00–17.00), dan 600 entri preferensi. Terdapat 46 sesi 3 SKS dan 12 sesi 2 SKS (162 SKS-slot); 32 baris berstatus `OBE_simulasi`, 26 `OBE_dan_referensi_genap`. Dataset ditetapkan sebagai masukan final kelompok, bukan bukti bahwa seluruh data telah diverifikasi secara administratif. Kapasitas diberi nama `Kapasitas_Simulasi`; preferensi diperlakukan sebagai kendala lunak. Kolom semester tidak tersedia, sehingga aplikasi menampilkan `Tidak tersedia`, tanpa menebak dari ID kelas. Loader mendukung `Nama`/`Nama_Mata_Kuliah`, `peserta`/`Jumlah_Mahasiswa`, `ID_Dosen`/`ID_Dosen_Pengampu`. Satu baris = satu sesi. ID kelas dipertahankan apa adanya; jika kelas paralel atau kelompok agama sebenarnya berbeda, model tidak otomatis memisahkannya. Tidak ada jam istirahat, batasan khusus lab atau kalender libur pada model ini. Generator simulasi lama hanya arsip, tidak boleh menimpa data final.
 
 Untuk mengganti dengan jadwal prodi, unduh template ZIP dari aplikasi, edit enam CSV lalu ZIP kembali dan unggah melalui sidebar. Atau edit `data_uas/` langsung. Lima file wajib: `mata_kuliah.csv`, `dosen.csv`, `ruangan.csv`, `hari.csv`, `slot_jam.csv`. File opsional `preferensi_dosen.csv` berisi `ID_Dosen,ID_Hari,ID_Slot`; setiap baris berarti slot yang disukai. Dosen tanpa baris preferensi dianggap tidak memiliki preferensi. Gunakan UTF-8, ID unik, jumlah mahasiswa dan kapasitas positif, serta pemisah `;` untuk tim dosen. Slot harus berurutan 50 menit tanpa jeda, dan SKS tidak boleh melampaui slot per hari. Kolom asli dan contoh tersedia pada template.
 
@@ -63,7 +63,7 @@ Bentrok dihitung per pasangan sesi untuk setiap slot yang tumpang tindih. Pelang
 Jalankan di terminal dari akar proyek setelah memasang requirements:
 
 ```bash
-python main.py --screen-runs 5 --confirm-runs 30 --generations 100
+python main.py --screen-runs 5 --confirm-runs 30 --generations 10 --seed 101 --output hasil/eksperimen_uas_58
 ```
 
 Untuk screening lebih kuat, gunakan `--screen-runs 30`. Opsi `--data`, `--output`, `--seed` dapat diubah; `python main.py --help` menampilkan seluruh opsi. Default menghasilkan 100 run (8 × 5 + 2 × 30). Proses dapat cukup berat; UI dan CLI menampilkan progres. Jangan jalankan bersamaan jika ingin mengukur waktu yang lebih stabil.
@@ -72,11 +72,7 @@ Metode OFAT (one factor at a time) menguji 8 konfigurasi unik: referensi 100/0,8
 
 Pembanding menjalankan fungsi AG UTS asli (hard-only, mutasi acak, tanpa repair dan adaptasi, berhenti saat valid), dengan data dan parameter konfigurasi terpilih yang sama. Jadwal akhir dinilai ulang memakai objektif UAS yang sama. Riwayat internal UTS bukan fitness berbobot dan tidak boleh ditumpuk sebagai grafik fitness UAS. Batas generasi/populasi sama; jumlah evaluasi dan waktu aktual dilaporkan karena kondisi berhenti serta biaya operator berbeda. Waktu tidak mencakup pemuatan/prekomputasi dataset bersama. Statistik: mean dan simpangan baku sampel (n−1), tingkat valid, jumlah evaluasi, waktu, penalti hard/soft; opsional Wilcoxon signed-rank dua sisi atas penalti berpasangan. Jangan menyimpulkan signifikansi dari smoke test.
 
-Hasil CLI disimpan di `hasil/eksperimen_uas/`: CSV per run, ringkasan, konvergensi, jadwal, PNG grafik, Excel, metadata konfigurasi dan seed/hash dataset. Folder `hasil/smoke_test/` berisi hasil pengujian cepat aktual (1 screening per konfigurasi, 2 konfirmasi per metode, 3 generasi maksimum), **bukan hasil eksperimen akhir 30 run**. Untuk menjalankan uji cepat sendiri:
-
-```bash
-python main.py --quick --output hasil/smoke_test
-```
+Hasil eksperimen dataset 58 disimpan di `hasil/eksperimen_uas_58/`. Perintah di atas memakai batas 10 generasi untuk konsistensi pengujian dengan laporan sebelumnya; preset aplikasi tetap 100. Untuk percobaan 100 generasi, gunakan `--generations 100` dan folder output berbeda. Jangan mencampur hasil kedua batas generasi. Semua hasil 60 sesi sebelumnya bukan hasil dataset 58 dan tidak digunakan. `python main.py --quick --output hasil/temp_smoke_58` hanya untuk uji cepat.
 
 ## 6. Uji program
 
@@ -86,7 +82,7 @@ python test_config_modes.py
 python -m unittest test_uas -v
 ```
 
-Uji UAS mencakup skala data, unggah ZIP, konsistensi pelanggaran hard dengan mesin asli, soft constraint dan bobot, repair, reproduksibilitas seed, pembanding dan skenario eksperimen. Uji CLI smoke dan pembacaan Excel telah dilakukan. Streamlit tidak tersedia di lingkungan pengujian paket ini sehingga UI baru diuji melalui kompilasi Python, belum melalui browser. Jalankan aplikasi di VS Code setelah instalasi dependensi.
+Uji UAS mencakup skala data, unggah ZIP, konsistensi pelanggaran hard dengan mesin asli, soft constraint dan bobot, repair, reproduksibilitas seed, pembanding dan skenario eksperimen. Uji CLI, kompatibilitas data UTS dan ZIP asli, serta pengujian sintaks dilakukan. Streamlit tidak tersedia di lingkungan pengujian paket ini sehingga UI baru diuji melalui kompilasi Python, belum melalui browser. Jalankan aplikasi di VS Code setelah instalasi dependensi.
 
 ## 7. Struktur proyek
 
@@ -94,15 +90,19 @@ Uji UAS mencakup skala data, unggah ZIP, konsistensi pelanggaran hard dengan mes
 app.py                     dashboard UAS
 app_uts.py                 dashboard UTS asli
 main.py                    CLI eksperimen UAS
-generate_dataset.py        pembangkit dataset tambahan simulasi
+generate_dataset.py        generator simulasi lama (output terpisah)
 src/genetic_uas.py         objective, mutasi adaptif, repair, AG UAS
 src/genetic_timetable.py   mesin asli UTS dan fungsi ekspor
 src/data_uas.py            loader dan validasi dataset
 src/experiments_uas.py     OFAT, konfirmasi, pembanding, statistik
 src/excel_export.py        ekspor Excel
 data/                      data sumber UTS
-data_uas/                  dataset uji 60 sesi
-hasil/smoke_test/          hasil uji cepat aktual
+data_uas/                  dataset final kelompok 58 sesi
+hasil/eksperimen_uas_58/   hasil aktual dataset 58
 hasil_uts_arsip/           keluaran lama (bukan hasil UAS)
 docs/                      dokumentasi dan checklist
 ```
+
+## 8. Checklist penyerahan
+
+Kode, dataset final kelompok, skrip eksperimen, UI dan panduan tersedia. Kelompok perlu memverifikasi asumsi data prodi, memperbarui laporan ilmiah 15–25 halaman (minimal 10 referensi), membuat presentasi 20 menit, video demo 5–7 menit, lembar peer assessment, dan mengunggah repositori GitHub/GitLab serta mengundang dosen `noverara@gmail.com` sebagai kolaborator. File ZIP ini belum mengunggah repo atau mengundang dosen.

@@ -1,0 +1,19 @@
+{
+  "seed": 122,
+  "fitness": 0.03225806451612903,
+  "penalti": 30,
+  "hard": {
+    "dosen": 0,
+    "kelas": 0,
+    "ruangan": 0,
+    "kapasitas": 0,
+    "indeks": 0
+  },
+  "soft": {
+    "preferensi_dosen": 5,
+    "jeda_mahasiswa": 25
+  },
+  "generasi_valid_pertama": 1,
+  "reproduksi_jadwal_identik": true,
+  "jumlah_sesi": 58
+}

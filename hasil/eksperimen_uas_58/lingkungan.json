@@ -1,0 +1,20 @@
+{
+  "python": "3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "libraries": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "pandas": "2.2.3",
+    "matplotlib": "3.10.8"
+  },
+  "source_sha256": {
+    "main.py": "b750e98944606004ea97510bb713586dddcbf194a6092656d34407a119133768",
+    "src/data_uas.py": "3d0ddde469af0bb2f51e5c56d8e33cf90535308a7e58761139866b2ea764233c",
+    "src/genetic_uas.py": "ba38983d973d433bf414b6952fc598ba1f41fa6ef9e84c51fb2bc6c7d60d8efc",
+    "src/genetic_timetable.py": "630c2c6b10d4386bf1465720bc4651aec6c7580d263e42142e2d70a3dd95bc1e",
+    "src/experiments_uas.py": "3d903266f71d5d5bd51e9cdd5a276948edf320c3ea1d355f4ff717edea202ef1",
+    "src/excel_export.py": "072932556dc8c19171a2095e448eaa510f8b7fbc556b2edde183b2f3587d8e83"
+  },
+  "dataset_original_zip_sha256": "6c32c46d6fc2e3e3e85f415ea633743070520b2ca0fbadd6ef79ac169808bcad",
+  "command": "python main.py --screen-runs 5 --confirm-runs 30 --generations 10 --seed 101 --output hasil/eksperimen_uas_58"
+}

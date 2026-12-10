@@ -1,0 +1,59 @@
+﻿ID_MK,Kode_MK,Mata_Kuliah,Kelas,Status_Kelas,Semester,SKS,Jumlah_Mahasiswa,ID_Dosen,Nama_Dosen,Hari,ID_Slot_Mulai,ID_Slot_Selesai,Jam_Mulai,Jam_Selesai,ID_Ruang,Ruangan,Kapasitas_Ruang
+MK30,1DCU024020,Kewarganegaraan,TI-04,OBE_dan_referensi_genap,Tidak tersedia,2,88,D15,"Dody Ariyantho Kusma Wijaya, S.Hut., M.Si.",Senin,S01,S02,07:00,08:40,R09,AUDIT,120
+MK06,1DCP531030,Pengantar Teknik Informatika,TI-01,OBE_simulasi,Tidak tersedia,3,50,D01,"Widiatry, S.T., M.T.",Senin,S03,S05,08:40,11:10,R08,AULA FT,120
+MK52,1DCP737030,Administrasi Basis Data,TI-07,OBE_simulasi,Tidak tersedia,3,35,D05,"Devi Karolita, S.Kom., M.Kom., Ph.D.",Senin,S04,S06,09:30,12:00,R06,FT7,60
+MK20,1DCP523020,Bahasa Inggris,TI-03,OBE_simulasi,Tidak tersedia,2,48,D13,"Dr. Misnawati, S.Pd., M.Pd.",Senin,S05,S06,10:20,12:00,R07,FT9,60
+MK32,1DCP874030,Manajemen Proyek,TI-04,OBE_dan_referensi_genap,Tidak tersedia,3,46,D07,"Deddy Ronaldo, S.T., M.T.",Senin,S06,S08,11:10,13:40,R08,AULA FT,120
+MK55,1DCP717030,Penjaminan Mutu Perangkat Lunak,TI-07,OBE_simulasi,Tidak tersedia,3,35,D10,"Nova Noor Kamala Sari, S.T., M.Kom.",Senin,S07,S09,12:00,14:30,R06,FT7,60
+MK14,1DCP592030,Teori Bahasa dan Otomata,TI-02,OBE_dan_referensi_genap,Tidak tersedia,3,95,D04,"Novera Kristianti, S.T., M.T.",Senin,S07,S09,12:00,14:30,R02,GKT (A)-LT5,110
+MK43,1DCP966030,Cloud Computing,TI-06,OBE_dan_referensi_genap,Tidak tersedia,3,84,D08,"Agus Sehatman Saragih, S.T., M.Eng.",Senin,S08,S10,12:50,15:20,R09,AUDIT,120
+MK05,1DCP541030,Logika Diskrit,TI-01,OBE_simulasi,Tidak tersedia,3,50,D02,"Felicia Sylviana, S.T., M.M.",Senin,S08,S10,12:50,15:20,R01,GKT (A)-LT4,110
+MK53,1DCP787030,Algoritma Genetik,TI-07,OBE_simulasi,Tidak tersedia,3,35,D12,"Abertun Sagit Sahay, S.T., M.Eng.",Senin,S10,S12,14:30,17:00,R06,FT7,60
+MK33,1DCP654032,Pemrograman Web dan Mobile,TI-04,OBE_dan_referensi_genap,Tidak tersedia,3,46,D06,"Efrans Christian, S.T., M.T.",Senin,S10,S12,14:30,17:00,R07,FT9,60
+MK37,1DCP855030,Jaringan Syaraf Tiruan,TI-05,OBE_simulasi,Tidak tersedia,3,45,D04,"Novera Kristianti, S.T., M.T.",Senin,S10,S12,14:30,17:00,R02,GKT (A)-LT5,110
+MK57,1DCP727030,Requirement Engineering,TI-07,OBE_simulasi,Tidak tersedia,3,35,D01,"Widiatry, S.T., M.T.",Selasa,S01,S03,07:00,09:30,R03,FT4,60
+MK07,1DCP111032,Sistem Digital,TI-01,OBE_simulasi,Tidak tersedia,3,50,D11,"Septian Geges, S.Kom., M.Kom.",Selasa,S01,S03,07:00,09:30,R07,FT9,60
+MK31,1DCP476030,Komputasi Paralel dan Terdistribusi,TI-04,OBE_dan_referensi_genap,Tidak tersedia,3,44,D09,"Rony Teguh, S.Kom., M.T., Ph.D.",Selasa,S01,S03,07:00,09:30,R01,GKT (A)-LT4,110
+MK42,1DCU116020,Bahasa Indonesia,TI-06,OBE_dan_referensi_genap,Tidak tersedia,2,34,D13,"Dr. Misnawati, S.Pd., M.Pd.",Selasa,S02,S03,07:50,09:30,R09,AUDIT,120
+MK36,1DCP685032,Data Mining,TI-05,OBE_simulasi,Tidak tersedia,3,45,D05,"Devi Karolita, S.Kom., M.Kom., Ph.D.",Selasa,S03,S05,08:40,11:10,R04,FT5,90
+MK34,1DCP614030,Statistika,TI-04,OBE_dan_referensi_genap,Tidak tersedia,3,44,D01,"Widiatry, S.T., M.T.",Selasa,S04,S06,09:30,12:00,R03,FT4,60
+MK16,1DCU063020,Agama Hindu/Kaharingan,TI-03,OBE_simulasi,Tidak tersedia,2,5,D19,Dosen Agama Hindu/Kaharingan (simulasi),Selasa,S05,S06,10:20,12:00,R05,FT6,60
+MK28,1DCP404020,Etika Profesi,TI-04,OBE_dan_referensi_genap,Tidak tersedia,2,36,D02,"Felicia Sylviana, S.T., M.M.",Selasa,S07,S08,12:00,13:40,R05,FT6,60
+MK04,1DCP051020,Kalkulus I,TI-01,OBE_simulasi,Tidak tersedia,2,50,D12,"Abertun Sagit Sahay, S.T., M.Eng.",Selasa,S08,S09,12:50,14:30,R10,LAB,50
+MK17,1DCU033020,Agama Islam,TI-03,OBE_simulasi,Tidak tersedia,2,25,D16,Dosen Agama Islam (simulasi),Selasa,S09,S10,13:40,15:20,R03,FT4,60
+MK10,1DCP552030,Metode Numerik,TI-02,OBE_dan_referensi_genap,Tidak tersedia,3,50,D02,"Felicia Sylviana, S.T., M.M.",Selasa,S10,S12,14:30,17:00,R05,FT6,60
+MK44,1DCP766030,Computer Vision,TI-06,OBE_dan_referensi_genap,Tidak tersedia,3,51,D08,"Agus Sehatman Saragih, S.T., M.Eng.",Selasa,S10,S12,14:30,17:00,R07,FT9,60
+MK18,1DCU053020,Agama Katholik,TI-03,OBE_simulasi,Tidak tersedia,2,5,D18,Dosen Agama Katholik (simulasi),Selasa,S11,S12,15:20,17:00,R02,GKT (A)-LT5,110
+MK35,1DCP946030,Analisis dan Desain Perangkat Lunak,TI-05,OBE_dan_referensi_genap,Tidak tersedia,3,45,D10,"Nova Noor Kamala Sari, S.T., M.Kom.",Rabu,S01,S03,07:00,09:30,R08,AULA FT,120
+MK23,1DCP313032,Jaringan Komputer,TI-03,OBE_simulasi,Tidak tersedia,3,48,D11,"Septian Geges, S.Kom., M.Kom.",Rabu,S01,S03,07:00,09:30,R06,FT7,60
+MK56,1DCP120032,Program Profesional,TI-07,OBE_dan_referensi_genap,Tidak tersedia,3,4,D03,"Ressa Priskila, S.T., M.T.",Rabu,S01,S03,07:00,09:30,R10,LAB,50
+MK02,1DCP171030,Aljabar Linier dan Matriks,TI-01,OBE_simulasi,Tidak tersedia,3,50,D09,"Rony Teguh, S.Kom., M.T., Ph.D.",Rabu,S03,S05,08:40,11:10,R05,FT6,60
+MK21,1DCP573032,Basis Data I,TI-03,OBE_simulasi,Tidak tersedia,3,48,D05,"Devi Karolita, S.Kom., M.Kom., Ph.D.",Rabu,S04,S06,09:30,12:00,R09,AUDIT,120
+MK49,1DCP746030,Perancangan User Experience,TI-06,OBE_dan_referensi_genap,Tidak tersedia,3,77,D03,"Ressa Priskila, S.T., M.T.",Rabu,S04,S06,09:30,12:00,R08,AULA FT,120
+MK09,1DCP062020,Kalkulus II,TI-02,OBE_dan_referensi_genap,Tidak tersedia,2,50,D12,"Abertun Sagit Sahay, S.T., M.Eng.",Rabu,S07,S08,12:00,13:40,R08,AULA FT,120
+MK48,1DCP756030,Penalaran Komputer,TI-06,OBE_dan_referensi_genap,Tidak tersedia,3,38,D04,"Novera Kristianti, S.T., M.T.",Rabu,S07,S09,12:00,14:30,R05,FT6,60
+MK12,1DCP282030,Sistem Operasi,TI-02,OBE_dan_referensi_genap,Tidak tersedia,3,49,D14,"Drs. Jadiaman Parhusip, M.Kom.",Rabu,S09,S11,13:40,16:10,R04,FT5,90
+MK45,1DCP707030,Deep Learning,TI-06,OBE_dan_referensi_genap,Tidak tersedia,3,30,D04,"Novera Kristianti, S.T., M.T.",Rabu,S10,S12,14:30,17:00,R02,GKT (A)-LT5,110
+MK46,1DCP956032,Internet of Things,TI-06,OBE_dan_referensi_genap,Tidak tersedia,3,47,D11,"Septian Geges, S.Kom., M.Kom.",Kamis,S02,S04,07:50,10:20,R10,LAB,50
+MK27,1DCP584032,Basis Data II,TI-04,OBE_dan_referensi_genap,Tidak tersedia,3,46,D05,"Devi Karolita, S.Kom., M.Kom., Ph.D.",Kamis,S03,S05,08:40,11:10,R08,AULA FT,120
+MK13,1DCP182032,Struktur Data,TI-02,OBE_dan_referensi_genap,Tidak tersedia,3,48,D01,"Widiatry, S.T., M.T.",Kamis,S03,S05,08:40,11:10,R07,FT9,60
+MK08,1DCP092032,Algoritma dan Pemrograman II,TI-02,OBE_dan_referensi_genap,Tidak tersedia,3,49,D06,"Efrans Christian, S.T., M.T.",Kamis,S07,S09,12:00,14:30,R04,FT5,90
+MK47,1DCP936030,Pembelajaran Mesin,TI-06,OBE_dan_referensi_genap,Tidak tersedia,3,43,D04,"Novera Kristianti, S.T., M.T.",Kamis,S07,S09,12:00,14:30,R02,GKT (A)-LT5,110
+MK25,1DCP913030,Kompleksitas Algoritma,TI-03,OBE_simulasi,Tidak tersedia,3,48,D12,"Abertun Sagit Sahay, S.T., M.Eng.",Kamis,S08,S10,12:50,15:20,R06,FT7,60
+MK01,1DCP081032,Algoritma dan Pemrograman I,TI-01,OBE_simulasi,Tidak tersedia,3,50,D06,"Efrans Christian, S.T., M.T.",Kamis,S10,S12,14:30,17:00,R08,AULA FT,120
+MK54,1DCP996030,Pemrosesan Bahasa Alami,TI-07,OBE_simulasi,Tidak tersedia,3,35,D04,"Novera Kristianti, S.T., M.T.",Kamis,S10,S12,14:30,17:00,R03,FT4,60
+MK39,1DCP206020,Metodologi Penelitian,TI-05,OBE_simulasi,Tidak tersedia,3,45,D02,"Felicia Sylviana, S.T., M.M.",Kamis,S10,S12,14:30,17:00,R02,GKT (A)-LT5,110
+MK15,1DCU073020,Agama Budha,TI-03,OBE_simulasi,Tidak tersedia,2,3,D20,Dosen Agama Budha (simulasi),Kamis,S11,S12,15:20,17:00,R06,FT7,60
+MK22,1DCP223030,Interaksi Manusia dan Komputer,TI-03,OBE_simulasi,Tidak tersedia,3,48,D03,"Ressa Priskila, S.T., M.T.",Jumat,S01,S03,07:00,09:30,R04,FT5,90
+MK29,1DCP634030,Grafika Komputer,TI-04,OBE_dan_referensi_genap,Tidak tersedia,3,46,D07,"Deddy Ronaldo, S.T., M.T.",Jumat,S01,S03,07:00,09:30,R05,FT6,60
+MK50,1DCP976030,Secure Software Engineering,TI-06,OBE_dan_referensi_genap,Tidak tersedia,3,46,D11,"Septian Geges, S.Kom., M.Kom.",Jumat,S01,S03,07:00,09:30,R01,GKT (A)-LT4,110
+MK40,1DCU105020,Pancasila,TI-05,OBE_simulasi,Tidak tersedia,2,45,D15,"Dody Ariyantho Kusma Wijaya, S.Hut., M.Si.",Jumat,S02,S03,07:50,09:30,R08,AULA FT,120
+MK58,1DCP987030,Visualisasi Data,TI-07,OBE_simulasi,Tidak tersedia,3,35,D09,"Rony Teguh, S.Kom., M.T., Ph.D.",Jumat,S02,S04,07:50,10:20,R06,FT7,60
+MK11,1DCP842030,Rekayasa Perangkat Lunak,TI-02,OBE_dan_referensi_genap,Tidak tersedia,3,50,D01,"Widiatry, S.T., M.T.",Jumat,S03,S05,08:40,11:10,R07,FT9,60
+MK38,1DCP905030,Keamanan Data dan Informasi,TI-05,OBE_simulasi,Tidak tersedia,3,45,D11,"Septian Geges, S.Kom., M.Kom.",Jumat,S04,S06,09:30,12:00,R09,AUDIT,120
+MK51,1DCP665030,Technopreunership,TI-06,OBE_simulasi,Tidak tersedia,3,45,D07,"Deddy Ronaldo, S.T., M.T.",Jumat,S04,S06,09:30,12:00,R08,AULA FT,120
+MK19,1DCU043020,Agama Kristen Protestan,TI-03,OBE_simulasi,Tidak tersedia,2,12,D17,Dosen Agama Kristen Protestan (simulasi),Jumat,S04,S05,09:30,11:10,R10,LAB,50
+MK24,1DCP623030,Kecerdasan Buatan,TI-03,OBE_simulasi,Tidak tersedia,3,48,D04,"Novera Kristianti, S.T., M.T.",Jumat,S07,S09,12:00,14:30,R10,LAB,50
+MK41,1DCP925032,Pengolahan Citra Digital,TI-05,OBE_simulasi,Tidak tersedia,3,45,D08,"Agus Sehatman Saragih, S.T., M.Eng.",Jumat,S10,S12,14:30,17:00,R09,AUDIT,120
+MK03,1DCP561030,Arsitektur dan Organisasi Komputer,TI-01,OBE_simulasi,Tidak tersedia,3,50,D14,"Drs. Jadiaman Parhusip, M.Kom.",Jumat,S10,S12,14:30,17:00,R03,FT4,60
+MK26,1DCP213032,Pemrograman Berorientasi Obyek,TI-03,OBE_simulasi,Tidak tersedia,3,48,D06,"Efrans Christian, S.T., M.T.",Jumat,S10,S12,14:30,17:00,R04,FT5,90

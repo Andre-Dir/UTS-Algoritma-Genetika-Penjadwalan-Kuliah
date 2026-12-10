@@ -1,0 +1,12 @@
+test_baseline_same_objective (test_uas.TestUAS.test_baseline_same_objective) ... ok
+test_configs_and_summary (test_uas.TestUAS.test_configs_and_summary) ... ok
+test_dataset (test_uas.TestUAS.test_dataset) ... ok
+test_hard_matches_uts (test_uas.TestUAS.test_hard_matches_uts) ... ok
+test_repair (test_uas.TestUAS.test_repair) ... ok
+test_run_and_reproducibility (test_uas.TestUAS.test_run_and_reproducibility) ... ok
+test_soft_and_weight (test_uas.TestUAS.test_soft_and_weight) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.527s
+
+OK

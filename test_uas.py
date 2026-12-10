@@ -11,13 +11,14 @@ class TestUAS(unittest.TestCase):
     def setUpClass(cls):
         cls.data=load_dataset(); cls.cfg=UASConfig(population_size=20,max_generations=5); cls.obj=Objective(cls.data,cls.cfg)
     def test_dataset(self):
-        d=self.data; self.assertEqual((len(d.courses),len(d.teachers),len(d.rooms)),(60,20,10)); self.assertEqual(load_zip(dataset_zip()),d)
+        d=self.data; self.assertEqual((len(d.courses),len(d.teachers),len(d.rooms)),(58,20,10)); self.assertEqual(load_zip(dataset_zip()),d)
     def test_hard_matches_uts(self):
         rng=random.Random(5)
         for _ in range(5):
             genes=[rng.choice(x) for x in self.obj.options]
             self.assertEqual(self.obj.evaluate(genes)[1],count_violations(genes,*self.data.args()))
-        genes[0]=(0,0,4) # room insufficient for 77 students
+        i=next(i for i,c in enumerate(self.data.courses) if any(r.kapasitas<c.mahasiswa for r in self.data.rooms))
+        genes[i]=(0,0,next(j for j,r in enumerate(self.data.rooms) if r.kapasitas<self.data.courses[i].mahasiswa))
         self.assertEqual(self.obj.evaluate(genes)[1],count_violations(genes,*self.data.args()))
         self.assertGreater(self.obj.evaluate(genes[:-1])[1]['indeks'],0)
     def test_soft_and_weight(self):
@@ -28,7 +29,7 @@ class TestUAS(unittest.TestCase):
     def test_repair(self):
         rng=random.Random(2); a=[rng.choice(opts) for opts in self.obj.options]; b=self.obj.repair(a,rng)
         self.assertLessEqual(sum(self.obj.evaluate(b)[1].values()),sum(self.obj.evaluate(a)[1].values()))
-        self.assertEqual(len(b),60); self.assertTrue(all(g in opts for g,opts in zip(b,self.obj.options)))
+        self.assertEqual(len(b),len(self.data.courses)); self.assertTrue(all(g in opts for g,opts in zip(b,self.obj.options)))
     def test_run_and_reproducibility(self):
         a=run_uas(self.data,101,self.cfg,self.obj); b=run_uas(self.data,101,self.cfg,self.obj)
         self.assertEqual(a['jadwal'],b['jadwal']); self.assertEqual(a['history'],b['history']); self.assertEqual(a['penalti'],self.obj.evaluate(a['jadwal'])[0]); self.assertEqual(a['fitness_terbaik'],1/(1+a['penalti']))

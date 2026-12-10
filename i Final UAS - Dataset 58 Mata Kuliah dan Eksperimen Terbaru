@@ -1,0 +1,48 @@
+ Jalankan_Eksperimen_58.bat                        |  10 [32m+[m
+ README.md                                         |  22 [32m+[m[31m-[m
+ app.py                                            |  14 [32m+[m[31m-[m
+ data_uas/dosen.csv                                |  38 [32m+[m[31m-[m
+ data_uas/mata_kuliah.csv                          | 120 [32m++[m[31m--[m
+ data_uas/preferensi_dosen.csv                     | 400 [32m++++++[m[31m-------[m
+ data_uas/ruangan.csv                              |  22 [32m+[m[31m-[m
+ data_uas/slot_jam.csv                             |  20 [32m+[m[31m-[m
+ docs/CHECKLIST_UAS.md                             |  19 [32m+[m[31m-[m
+ docs/LINGKUNGAN_EKSPERIMEN_58.json                |  20 [32m+[m
+ docs/REVISI_DATASET_58.md                         |  15 [32m+[m
+ generate_dataset.py                               |   6 [32m+[m[31m-[m
+ hasil/Hasil_Optimasi_Genetica.xlsx                | Bin [31m11073[m -> [32m0[m bytes
+ hasil/Hasil_UTS_AG_Penjadwalan_TI.xlsx            | Bin [31m19109[m -> [32m0[m bytes
+ hasil/diagram_alir_AG.png                         | Bin [31m39889[m -> [32m0[m bytes
+ hasil/eksperimen_uas_58/Hasil_Eksperimen_UAS.xlsx | Bin [31m0[m -> [32m27929[m bytes
+ hasil/eksperimen_uas_58/grafik_konvergensi.png    | Bin [31m0[m -> [32m56979[m bytes
+ hasil/eksperimen_uas_58/hasil_per_run.csv         | 101 [32m++++[m
+ hasil/eksperimen_uas_58/jadwal_terbaik.csv        |  59 [32m++[m
+ hasil/eksperimen_uas_58/konvergensi_semua.csv     | 661 [32m++++++++++++++++++++++[m
+ hasil/eksperimen_uas_58/konvergensi_terbaik.csv   |  12 [32m+[m
+ hasil/eksperimen_uas_58/lingkungan.json           |  20 [32m+[m
+ hasil/eksperimen_uas_58/log_eksperimen.txt        | 101 [32m++++[m
+ hasil/eksperimen_uas_58/metadata.json             |  44 [32m++[m
+ hasil/eksperimen_uas_58/ringkasan.csv             |  11 [32m+[m
+ hasil/eksperimen_uas_58/unit_test.txt             |  12 [32m+[m
+ hasil/eksperimen_uas_58/validasi_jadwal.json      |  19 [32m+[m
+ hasil/grafik_konvergensi.png                      | Bin [31m66608[m -> [32m0[m bytes
+ hasil/grafik_konvergensi_ui.png                   | Bin [31m60417[m -> [32m0[m bytes
+ hasil/hasil_10_run.csv                            |  11 [31m-[m
+ hasil/hasil_eksperimen_ui.csv                     |  11 [31m-[m
+ hasil/jadwal_terbaik.csv                          |  21 [31m-[m
+ hasil/jadwal_ui.csv                               |  21 [31m-[m
+ hasil/konvergensi_run_terbaik.csv                 |  13 [31m-[m
+ hasil/konvergensi_ui.csv                          |  13 [31m-[m
+ hasil/ringkasan.json                              |  27 [31m-[m
+ hasil/smoke_test/Hasil_Eksperimen_UAS.xlsx        | Bin [31m15743[m -> [32m0[m bytes
+ hasil/smoke_test/grafik_konvergensi.png           | Bin [31m57885[m -> [32m0[m bytes
+ hasil/smoke_test/hasil_per_run.csv                |  13 [31m-[m
+ hasil/smoke_test/jadwal_terbaik.csv               |  61 [31m--[m
+ hasil/smoke_test/konvergensi_semua.csv            |  17 [31m-[m
+ hasil/smoke_test/konvergensi_terbaik.csv          |   5 [31m-[m
+ hasil/smoke_test/metadata.json                    |  44 [31m--[m
+ hasil/smoke_test/ringkasan.csv                    |  11 [31m-[m
+ requirements-experiment.txt                       |   5 [32m+[m
+ src/data_uas.py                                   |  11 [32m+[m[31m-[m
+ test_uas.py                                       |   7 [32m+[m[31m-[m
+ 47 files changed, 1434 insertions(+), 603 deletions(-)
