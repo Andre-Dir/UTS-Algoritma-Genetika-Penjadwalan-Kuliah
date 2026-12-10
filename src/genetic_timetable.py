@@ -255,7 +255,7 @@ def write_chart(best_run, out_file):
     ax.plot([p['generasi'] for p in hist],[p['fitness_rata_populasi'] for p in hist],label='Rata-rata populasi',linewidth=1.5,alpha=.85)
     ax.set_title(f"Konvergensi AG | Seed {best_run['seed']} | {best_run['selection']} / {best_run['crossover']}")
     ax.set_xlabel('Generasi')
-    ax.set_ylabel('Fitness = 1 / (1 + total pelanggaran)')
+    ax.set_ylabel('Fitness = 1 / (1 + penalti berbobot)' if best_run.get('method') == 'AG UAS' else 'Fitness = 1 / (1 + total pelanggaran)')
     ax.set_ylim(0,1.04)
     ax.grid(alpha=.2)
     ax.legend(loc='lower right')

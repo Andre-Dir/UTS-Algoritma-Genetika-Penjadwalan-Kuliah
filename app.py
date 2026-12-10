@@ -1,572 +1,143 @@
-"""GENETICA — dashboard Streamlit UTS Algoritma Genetika.
-
-Jalankan: python -m streamlit run app.py
-Model simulasi: data dosen/mata kuliah mengikuti sumber; kapasitas dan beberapa kelas simulasi.
-"""
-from __future__ import annotations
-
-import csv
-import html
-import io
-import math
-import statistics
-from collections import Counter
+"""GENETICA UAS — Streamlit; gunakan app_uts.py untuk dashboard arsip UTS."""
 from pathlib import Path
-
-import plotly.graph_objects as go
+import csv, io, statistics, json, zipfile
 import streamlit as st
-
+import pandas as pd
+import plotly.graph_objects as go
+from src.data_uas import load_dataset,load_zip,dataset_zip
+from src.genetic_timetable import schedule_records
+from src.genetic_uas import UASConfig,Objective,run_uas,run_baseline
+from src.experiments_uas import experiment,row,summarize
 from src.excel_export import create_xlsx
-from src.config_modes import AUTOMATIC_SEED, get_automatic_config, choose_operators
-from src.genetic_timetable import (
-    GAConfig, count_violations, load_data, run_ga, schedule_records,
-    write_csv, write_chart, ROOT, RESULT_DIR,
-)
 
-st.set_page_config(page_title='GENETICA • Optimasi Jadwal', page_icon='🧬', layout='wide', initial_sidebar_state='expanded')
-css = Path(__file__).parent / 'assets' / 'style.css'
-st.markdown(f'<style>{css.read_text(encoding="utf-8")}</style>', unsafe_allow_html=True)
+st.set_page_config(page_title='GENETICA • UAS',page_icon='🧬',layout='wide')
+css=Path(__file__).parent/'assets'/'style.css'
+st.markdown(f'<style>{css.read_text(encoding="utf-8")}</style>',unsafe_allow_html=True)
 
-C = {'violet':'#9B8CF9','mint':'#43D6D7','blue':'#63A8F8','warn':'#FFBD75','muted':'#9BABCA','surface':'#151D31'}
-
-
-def clean(value):
-    return html.escape(str(value))
-
-
-def section(label, title, description=None):
-    st.markdown(f'<div class="sectioncap">{clean(label)}</div>', unsafe_allow_html=True)
-    st.markdown(f'## {title}')
-    if description:
-        st.caption(description)
-
-
-def hero(title, description, tag='PROJECT DASHBOARD'):
-    st.markdown(f'''<div class="hero"><span class="eyebrow">{clean(tag)} • S1 Teknik Informatika</span>
-    <h1>{clean(title)}</h1><p>{clean(description)}</p></div>''', unsafe_allow_html=True)
-
-
-def feature(icon, title, description):
-    st.markdown(f'<div class="feature"><span class="icon">{icon}</span><h4>{clean(title)}</h4><p>{clean(description)}</p></div>', unsafe_allow_html=True)
-
-
-def badge(text):
-    st.markdown(f'<span class="chip">{clean(text)}</span>', unsafe_allow_html=True)
-
-
-def graph_theme(fig, height=390, y_max=None):
-    fig.update_layout(
-        paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-        font=dict(family='DM Sans, Arial', color='#b4c4e1',size=12),
-        margin=dict(l=16,r=18,t=25,b=24), height=height,
-        hovermode='x unified', legend=dict(orientation='h',yanchor='bottom',y=1.01,x=0),
-        xaxis=dict(showgrid=False,zeroline=False,linecolor='#293b55'),
-        yaxis=dict(gridcolor='rgba(128,151,190,.12)',zeroline=False),
-    )
-    if y_max is not None:
-        fig.update_yaxes(range=[0,y_max])
-    return fig
-
-
-def rows_to_csv(rows):
-    if not rows:
-        return b''
-    output=io.StringIO()
-    writer=csv.DictWriter(output,fieldnames=list(rows[0].keys()))
-    writer.writeheader()
-    writer.writerows(rows)
-    return output.getvalue().encode('utf-8-sig')
-
-
-def run_rows(runs):
-    rows=[]
-    for i,r in enumerate(runs,1):
-        rows.append({
-            'Run':i,'Seed':r['seed'],'Seleksi':r['selection'],'Crossover':r['crossover'],
-            'Fitness_Terbaik':round(r['fitness_terbaik'],8),
-            'Fitness_Rata_Populasi_Akhir':round(r['fitness_rata_populasi_akhir'],8),
-            'Generasi_Valid_Pertama':r['generasi_valid_pertama'],
-            'Generasi_Terakhir':r['generasi_berjalan'],
-            'Total_Pelanggaran':sum(r['pelanggaran'].values()),
-            'Durasi_Detik':r['durasi_detik'],
-        })
-    return rows
-
-
-def make_xlsx_bytes(runs, chosen, records, courses, rooms, run_settings=None):
-    """Bangun file Excel dari hasil optimasi yang sudah ada, tanpa efek samping."""
-    summary = [
-        ['Keterangan','Hasil'],['Mode','Simulasi UTS'],['Jumlah percobaan',len(runs)],
-        ['Solusi valid',sum(v['fitness_terbaik']>=1 for v in runs)],
-        ['Fitness rata-rata',round(statistics.mean(r['fitness_terbaik'] for r in runs),6)],
-        ['Seed solusi terbaik',chosen['seed']],
-        ['Fitness jadwal terbaik',chosen['fitness_terbaik']],
-        ['Generasi valid pertama',chosen['generasi_valid_pertama']],
-        ['Total bentrok',sum(chosen['pelanggaran'].values())],
-        ['CATATAN','Kapasitas ruangan dan identitas sebagian kelas adalah SIMULASI, bukan data resmi.'],
-    ]
-    if run_settings:
-        cfg = run_settings['config']
-        summary.extend([
-            ['Mode konfigurasi',run_settings['config_mode']],
-            ['Mode pengujian',run_settings['run_mode']],
-            ['Ukuran populasi',cfg.population_size],
-            ['Maksimum generasi',cfg.max_generations],
-            ['Probabilitas crossover',cfg.crossover_rate],
-            ['Probabilitas mutasi per gen',cfg.mutation_rate],
-            ['Elitisme',cfg.elitism],
-            ['Seed awal',run_settings['seed']],
-            ['Kebijakan seleksi',run_settings['selection_policy']],
-            ['Kebijakan crossover',run_settings['crossover_policy']],
-        ])
-    datas = {
-        'Ringkasan':summary,
-        'Jadwal_Terbaik':records,
-        'Hasil_Pengujian':run_rows(runs),
-        'Grafik_Konvergensi':chosen['history'],
-        'Validasi_Kendala':[['Jenis Kendala','Jumlah Pelanggaran']]+[[k,v] for k,v in chosen['pelanggaran'].items()],
-        'Kapasitas_Simulasi':[['ID Ruang','Ruangan','Kapasitas simulasi']]+[[r.id,r.nama,r.kapasitas] for r in rooms],
-        'Data_Mata_Kuliah':[['ID','Kode','Nama','Kelas','Dosen','SKS','Peserta','Status kelas']]+[
-            [c.id,c.kode,c.nama,c.kelas,'; '.join(c.dosen),c.sks,c.mahasiswa,c.status_kelas] for c in courses
-        ],
-    }
-    return create_xlsx(datas)
-
-
-def save_outputs(runs, chosen, records, courses, rooms, run_settings=None):
-    """Ekspor hasil ke folder hasil/ dan kembalikan bytes Excel untuk UI."""
-    xlsx_bytes = make_xlsx_bytes(runs, chosen, records, courses, rooms, run_settings)
-    RESULT_DIR.mkdir(parents=True,exist_ok=True)
-    (RESULT_DIR/'Hasil_Optimasi_Genetica.xlsx').write_bytes(xlsx_bytes)
-    write_csv(RESULT_DIR/'hasil_eksperimen_ui.csv',run_rows(runs))
-    write_csv(RESULT_DIR/'jadwal_ui.csv',records)
-    write_csv(RESULT_DIR/'konvergensi_ui.csv',chosen['history'])
-    write_chart(chosen,RESULT_DIR/'grafik_konvergensi_ui.png')
-    return xlsx_bytes
-
-
-def available_excel_bytes(courses, rooms):
-    """Pulihkan Excel apabila session_state belum memuatnya, misalnya setelah rerun."""
-    data = st.session_state.get('xlsx_bytes')
-    if data is None and st.session_state.get('best_run') and st.session_state.get('records'):
-        data = make_xlsx_bytes(st.session_state['runs'], st.session_state['best_run'],
-                               st.session_state['records'], courses, rooms,
-                               st.session_state.get('run_settings'))
-        st.session_state['xlsx_bytes'] = data
-    return data
-
-
-@st.cache_data(show_spinner=False)
-def get_data():
-    return load_data()
-
-
-try:
-    courses,rooms,days,slots,teachers = get_data()
-except (AssertionError,FileNotFoundError,KeyError,ValueError) as exc:
-    st.error(f'Dataset belum bisa dibaca: {exc}. Cek folder data/ dan README.')
-    st.stop()
-
-if 'runs' not in st.session_state:
-    st.session_state['runs'] = []
-if 'best_run' not in st.session_state:
-    st.session_state['best_run'] = None
-if 'records' not in st.session_state:
-    st.session_state['records'] = []
-if 'xlsx_bytes' not in st.session_state:
-    st.session_state['xlsx_bytes'] = None
-if 'run_settings' not in st.session_state:
-    st.session_state['run_settings'] = None
-
-# Perpindahan menu via tombol dilakukan sebelum widget radio dibuat.
-if 'nav_next' in st.session_state:
-    st.session_state['nav'] = st.session_state.pop('nav_next')
+def csv_bytes(rows):
+    return pd.DataFrame(rows).to_csv(index=False).encode('utf-8-sig')
+def hero(title,desc):
+    st.markdown(f'<div class="hero"><span class="eyebrow">GENETICA / UAS • TEKNIK INFORMATIKA</span><h1>{title}</h1><p>{desc}</p></div>',unsafe_allow_html=True)
+def frame(rows): st.dataframe(pd.DataFrame(rows),use_container_width=True,hide_index=True)
+def chart(history):
+    fig=go.Figure()
+    for k,name in [('fitness_terbaik','Terbaik'),('fitness_rata_populasi','Rata-rata populasi')]:
+        fig.add_scatter(x=[r['generasi'] for r in history],y=[r[k] for r in history],name=name,mode='lines')
+    fig.update_layout(xaxis_title='Generasi',yaxis_title='Fitness',template='plotly_dark',height=370)
+    st.plotly_chart(fig,use_container_width=True)
+def controls(key,experiment_mode=False):
+    a,b,c=st.columns(3)
+    with a:
+        pop=100 if experiment_mode else st.selectbox('Populasi',[50,100,200],index=1,key=key+'p')
+        generations=st.number_input('Maksimum generasi',1,2000,100,key=key+'g')
+    with b:
+        pc=.8 if experiment_mode else st.slider('Probabilitas crossover',0.,1.,.8,.01,key=key+'c')
+        pm=.05 if experiment_mode else st.slider('Probabilitas mutasi awal per gen',0.,1.,.05,.01,key=key+'m')
+        cross=st.selectbox('Crossover',['uniform','one_point'],key=key+'x')
+    with c:
+        sel='tournament' if experiment_mode else st.selectbox('Seleksi',['tournament','roulette'],key=key+'s')
+        pref=st.number_input('Bobot preferensi dosen',1,100,1,key=key+'w1'); gap=st.number_input('Bobot jeda mahasiswa',1,100,1,key=key+'w2')
+    return UASConfig(population_size=pop,max_generations=generations,crossover_rate=pc,mutation_rate=pm,selection=sel,crossover=cross,preference_weight=pref,gap_weight=gap)
 
 with st.sidebar:
-    st.markdown('<div class="brand-title">◈ GENE<span>TICA</span></div><div class="brand-sub">TIMETABLE OPTIMIZER / UTS</div>', unsafe_allow_html=True)
-    st.write('')
-    choices=['Beranda','Optimasi AG','Jadwal Kuliah','Analisis Pengujian','Dataset & Aturan','Panduan']
-    icons=['⌂','⬡','▦','⌁','▤','◉']
-    page=st.radio('MENU UTAMA',choices,format_func=lambda x:f'{icons[choices.index(x)]}   {x}', label_visibility='collapsed',key='nav')
-    st.divider()
-    st.markdown('<div class="sectioncap">STATUS PROYEK</div>',unsafe_allow_html=True)
-    st.markdown(f'<div class="side-note">🟢 Dataset siap<br><strong>{len(courses)} mata kuliah</strong> · {len(rooms)} ruang · {len(teachers)} dosen<br><br>📍 Mode: <strong>Simulasi akademik</strong></div>',unsafe_allow_html=True)
-    st.write('')
-    if st.session_state['runs']:
-        st.caption(f'✅ {len(st.session_state["runs"])} percobaan terakhir tersedia')
-    else:
-        st.caption('Belum menjalankan optimasi pada sesi ini.')
-    st.caption('© 2026 • Proyek UTS Algoritma Genetika')
-
-
-if page == 'Beranda':
-    hero('Jadwal lebih cerdas. Tanpa bentrok.',
-         'Dashboard optimasi jadwal kuliah menggunakan Algoritma Genetika yang diimplementasikan sendiri. Siap diuji, divisualisasikan, dan dipresentasikan saat UTS.')
-    a,b,c,d=st.columns(4)
-    a.metric('Mata kuliah',len(courses),help='20 entitas unik dari dataset sumber')
-    b.metric('Dosen pengampu',len(teachers))
-    c.metric('Ruangan',len(rooms),help='Kapasitas masing-masing masih simulasi')
-    d.metric('Slot tersedia',len(days)*len(slots),help='5 hari × 5 slot 50 menit')
-    st.write('')
-    section('KENALI SISTEM','Dari dataset menjadi jadwal terbaik',
-            'Alur kerja UTS yang dapat kamu jelaskan ketika presentasi.')
-    x,y,z=st.columns(3,gap='medium')
-    with x: feature('🧾','01 • Dataset','20 mata kuliah dan dosen sesuai sumber; beberapa kapasitas ruang dan identitas kelas diasumsikan.')
-    with y: feature('🧬','02 • Evolusi','Seleksi, crossover, mutasi, dan elitisme menyusun kandidat jadwal dari generasi ke generasi.')
-    with z: feature('📈','03 • Hasil','Fitness, validasi bentrok, grafik konvergensi, jadwal akhir, dan unduhan Excel atau CSV.')
-    st.write('')
-    l,r=st.columns([1.45,1],gap='large')
-    with l:
-        st.markdown('### ⚙️ Komponen algoritma')
-        for text in ['Representasi satu gen = (hari, slot mulai, ruangan)',
-                     'Seleksi roulette wheel dan turnamen',
-                     'Crossover satu titik dan uniform',
-                     'Mutasi acak serta elitisme',
-                     'Evaluasi hard constraint dan minimal 10 run']:
-            st.markdown(f'✓ &nbsp; {text}')
-    with r:
-        st.markdown('### ✨ Siap mencoba?')
-        st.info('Masuk ke **Optimasi AG** → pilih **Otomatis** dan **10 run** → klik Jalankan. Semua parameter sudah tersedia; hasil muncul pada Jadwal dan Analisis.')
-        if st.button('Mulai Optimasi  →',type='primary',use_container_width=True):
-            st.session_state['nav_next']='Optimasi AG'
-            st.rerun()
-    st.warning('Dataset ini untuk SIMULASI. Kapasitas ruang dan beberapa identitas kelas bukan data resmi, sehingga solusi tanpa bentrok hanya berlaku untuk model simulasi.', icon='⚠️')
-
-elif page == 'Optimasi AG':
-    hero('Mesin optimasi Algoritma Genetika',
-         'Atur parameter evolusi lalu jalankan pencarian jadwal. Semua operator AG ditulis manual, bukan menggunakan DEAP atau PyGAD.',
-         'GENETIC ENGINE')
-    left,right=st.columns([1.2,.8],gap='large')
-    with left:
-        section('KONFIGURASI','Parameter Algoritma Genetika')
-        st.markdown('**Pilih cara pengaturan parameter:**')
-        config_mode = st.radio(
-            'Mode konfigurasi',
-            ['⚡ Otomatis (Default)', '🛠️ Manual (Advanced)'],
-            horizontal=True, label_visibility='collapsed', key='config_mode_ui',
-        )
-        is_automatic = config_mode.startswith('⚡')
-        if is_automatic:
-            st.caption('Parameter rekomendasi sudah disiapkan oleh aplikasi. Tidak perlu mengatur slider; tinggal jalankan optimasi.')
+    st.markdown('<div class="brand-title">◈ GENE<span>TICA</span></div><div class="brand-sub">TIMETABLE OPTIMIZER / UAS</div>',unsafe_allow_html=True)
+    page=st.radio('Menu',['Beranda','Dataset & Aturan','Optimasi AG','Jadwal Kuliah','Eksperimen & Pembanding','Panduan'])
+    st.divider(); source=st.radio('Dataset aktif',['UAS bawaan (simulasi)','UTS asli (20 sesi)','Unggah ZIP CSV'])
+    uploaded=st.file_uploader('Dataset ZIP',type='zip') if source=='Unggah ZIP CSV' else None
+    if source=='Unggah ZIP CSV' and uploaded is None: st.info('Unggah ZIP berisi CSV sesuai template.'); st.stop()
+    try:
+        import hashlib
+        if uploaded:
+            blob=uploaded.getvalue(); data=load_zip(blob); identity=hashlib.sha256(blob).hexdigest()
         else:
-            st.caption('Sesuaikan seluruh parameter untuk mencoba konfigurasi atau melakukan eksperimen sendiri.')
+            folder='data_uas' if source.startswith('UAS') else 'data'; blob=dataset_zip(Path(__file__).parent/folder); data=load_zip(blob); identity=hashlib.sha256(blob).hexdigest()
+    except (ValueError,KeyError,OSError,UnicodeError,TypeError,zipfile.BadZipFile) as exc:
+        st.error(f'Dataset tidak valid: {exc}'); st.stop()
+    if st.session_state.get('identity')!=identity:
+        for k in ['result','exp','runs']: st.session_state.pop(k,None)
+        st.session_state['identity']=identity
+    st.caption(f'{len(data.courses)} sesi • {len(data.teachers)} dosen • {len(data.rooms)} ruang')
+    st.caption('Hasil berlaku untuk dataset aktif.')
 
-        # Mode konfigurasi ≠ jumlah percobaan. Dipisah agar perubahan langsung memperbarui form.
-        st.markdown('**Jumlah percobaan:**')
-        run_mode=st.radio(
-            'Jumlah run',
-            ['10 run • UTS (direkomendasikan)','1 run • coba cepat'],
-            horizontal=True, label_visibility='collapsed', key='run_mode_ui',
-        )
-        n=10 if run_mode.startswith('10') else 1
+if source!='Unggah ZIP CSV': st.warning('Dataset bawaan mengandung asumsi simulasi. Preferensi UAS dan entitas tambahan bukan jadwal resmi.')
+if not data.preferences: st.info('Tidak ada preferensi dosen pada dataset aktif; penalti preferensi menjadi nol.')
 
-        with st.form('settings'):
-            if is_automatic:
-                settings = get_automatic_config()
-                seed = AUTOMATIC_SEED
-                selection_policy = 'bergantian'
-                crossover_policy = 'bergantian'
-                st.markdown(f"""<div class="auto-config-grid">
-                    <div><span>POPULASI</span><strong>{settings.population_size}</strong></div>
-                    <div><span>GENERASI MAKS.</span><strong>{settings.max_generations}</strong></div>
-                    <div><span>CROSSOVER</span><strong>{settings.crossover_rate:.0%}</strong></div>
-                    <div><span>MUTASI PER GEN</span><strong>{settings.mutation_rate:.0%}</strong></div>
-                    <div><span>ELITISME</span><strong>{settings.elitism}</strong></div>
-                    <div><span>SEED AWAL</span><strong>{seed}</strong></div>
-                </div>""", unsafe_allow_html=True)
-                if n == 10:
-                    st.info('10 percobaan dengan seed berbeda: 5 memakai **roulette + one-point**, 5 memakai **tournament + uniform**.')
-                else:
-                    st.info('Coba cepat: **tournament selection + uniform crossover** dengan parameter default.')
-            else:
-                population=st.slider('Ukuran populasi',20,200,100,10,help='Banyaknya individu per generasi')
-                generations=st.slider('Maksimum generasi',25,600,350,25)
-                l1,l2=st.columns(2)
-                with l1:
-                    crossrate=st.slider('Probabilitas crossover',0.0,1.0,0.85,0.05)
-                    elitism=st.number_input('Elitisme',min_value=1,max_value=10,value=2,step=1)
-                with l2:
-                    mutation=st.slider('Mutasi per gen',0.0,0.5,0.09,0.01)
-                    seed=st.number_input('Seed awal',min_value=1,max_value=99999,value=101,step=1)
-                settings=GAConfig(
-                    population_size=int(population),max_generations=int(generations),
-                    crossover_rate=float(crossrate),mutation_rate=float(mutation),
-                    elitism=int(elitism),
-                )
-                if n == 10:
-                    selection_label=st.selectbox('Kebijakan seleksi',[
-                        'Bergantian (5 Roulette + 5 Tournament)',
-                        'Roulette saja', 'Tournament saja',
-                    ])
-                    crossover_label=st.selectbox('Kebijakan crossover',[
-                        'Bergantian (5 One-point + 5 Uniform)',
-                        'One-point saja', 'Uniform saja',
-                    ])
-                    selection_policy = {
-                        'Bergantian (5 Roulette + 5 Tournament)':'bergantian',
-                        'Roulette saja':'roulette','Tournament saja':'tournament',
-                    }[selection_label]
-                    crossover_policy = {
-                        'Bergantian (5 One-point + 5 Uniform)':'bergantian',
-                        'One-point saja':'one_point','Uniform saja':'uniform',
-                    }[crossover_label]
-                else:
-                    selection_policy=st.selectbox('Metode seleksi',['tournament','roulette'])
-                    crossover_policy=st.selectbox('Metode crossover',['uniform','one_point'])
-                st.caption('Pengaturan ini hanya digunakan pada proses optimasi berikutnya, tidak mengubah dataset sumber.')
-            launched=st.form_submit_button('▶  Jalankan Optimasi Sekarang',use_container_width=True,type='primary')
-    with right:
-        section('MODEL UTS','Apa yang dihitung?')
-        st.markdown('''<div class="panel"><span class="eyebrow">FUNGSI FITNESS</span>
-        <h2 style="margin:12px 0;font-size:2rem">1 / (1 + P)</h2>
-        <p class="small-note">P adalah total pelanggaran kendala keras. Fitness = 1 berarti tidak ditemukan bentrok pada model simulasi.</p>
-        <div style="height:1px;background:#293752;margin:16px 0"></div>
-        <span class="pill">5 hari • 5 slot/hari</span><br><br>
-        <span class="pill">2 SKS → 2 slot</span> <span class="pill">3 SKS → 3 slot</span></div>''',unsafe_allow_html=True)
-        st.write('')
-        st.caption('Kendala dinilai untuk dosen, kelas, ruangan, kapasitas, dan indeks waktu. Slot kuliah berlangsung berurutan tanpa melewati hari.')
-    if launched:
-        run_settings = {
-            'config_mode':'Otomatis' if is_automatic else 'Manual',
-            'run_mode':run_mode,
-            'config':settings,
-            'seed':int(seed),
-            'selection_policy':selection_policy,
-            'crossover_policy':crossover_policy,
-        }
-        st.markdown('### Proses optimasi')
-        progress=st.progress(0,text='Menyiapkan populasi...')
-        info=st.empty()
-        results=[]
-        try:
-            for i in range(n):
-                s=int(seed)+i
-                selection,crossover=choose_operators(
-                    i, n, selection_policy, crossover_policy,
-                )
-                info.caption(f'Percobaan {i+1}/{n} · seed {s} · {selection} / {crossover}')
-                result=run_ga(courses,rooms,days,slots,s,settings,selection,crossover)
-                results.append(result)
-                progress.progress(int((i+1)/n*100),text=f'{i+1} dari {n} run selesai')
-            best=min(results,key=lambda r:(-r['fitness_terbaik'],
-                                            r['generasi_valid_pertama'] if r['generasi_valid_pertama'] is not None else math.inf,
-                                            r['durasi_detik']))
-            records=schedule_records(best['jadwal'],courses,rooms,days,slots,teachers)
-            # Tetap validasi ulang jadwal terbaik sebelum ditampilkan dan diekspor.
-            assert sum(count_violations(best['jadwal'],courses,rooms,days,slots).values()) == sum(best['pelanggaran'].values())
-            # Siapkan workbook terlebih dulu, baru tandai sesi sebagai berhasil.
-            # Dengan begitu halaman jadwal tidak pernah memiliki records tanpa XLSX.
-            workbook = save_outputs(results,best,records,courses,rooms,run_settings)
-            st.session_state['xlsx_bytes']=workbook
-            st.session_state['runs']=results
-            st.session_state['best_run']=best
-            st.session_state['records']=records
-            st.session_state['config_used']=settings
-            st.session_state['run_settings']=run_settings
-            info.empty()
-            st.success(f'Selesai! {sum(r["fitness_terbaik"]==1 for r in results)}/{n} run menemukan jadwal valid pada data simulasi.')
-        except Exception as exc:
-            st.error(f'Optimasi gagal: {exc}. Silakan cek data dan parameter.')
-    best=st.session_state.get('best_run')
-    if best:
-        st.divider()
-        section('HASIL TERAKHIR','Ringkasan optimasi')
-        runs=st.session_state['runs']
-        last_settings=st.session_state.get('run_settings')
-        if last_settings:
-            st.caption(f"Konfigurasi terakhir: **{last_settings['config_mode']}** · {last_settings['run_mode']} · seed {last_settings['seed']}")
-        a,b,c,d=st.columns(4)
-        a.metric('Fitness terbaik',f'{best["fitness_terbaik"]:.4f}')
-        b.metric('Total pelanggaran',sum(best['pelanggaran'].values()))
-        c.metric('Generasi valid',best['generasi_valid_pertama'] if best['generasi_valid_pertama'] is not None else 'Belum')
-        d.metric('Run berhasil',f'{sum(r["fitness_terbaik"]==1 for r in runs)}/{len(runs)}')
-        history=best['history']
-        fig=go.Figure()
-        fig.add_trace(go.Scatter(x=[r['generasi'] for r in history],y=[r['fitness_terbaik'] for r in history],
-                                 name='Fitness terbaik',mode='lines',line=dict(color=C['violet'],width=3),fill='tozeroy',fillcolor='rgba(133,115,249,.09)'))
-        fig.add_trace(go.Scatter(x=[r['generasi'] for r in history],y=[r['fitness_rata_populasi'] for r in history],
-                                 name='Rata-rata populasi',mode='lines',line=dict(color=C['mint'],width=2,dash='dot')))
-        fig.update_xaxes(title='Generasi')
-        fig.update_yaxes(title='Fitness')
-        st.plotly_chart(graph_theme(fig,y_max=1.05),use_container_width=True)
-        x,y=st.columns(2)
-        with x:
-            try:
-                excel_data = available_excel_bytes(courses,rooms)
-            except Exception as exc:
-                excel_data = None
-                st.warning(f'File Excel belum bisa dibuat: {exc}')
-            if excel_data is not None:
-                st.download_button('⬇  Download Hasil Excel', data=excel_data,
-                                   file_name='Hasil_Optimasi_Genetica.xlsx',
-                                   mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                                   use_container_width=True,type='primary')
-            else:
-                st.info('File Excel belum tersedia. Jalankan optimasi terlebih dahulu.')
-        with y:
-            st.download_button('⬇  Download Jadwal CSV',rows_to_csv(st.session_state['records']),
-                               file_name='Jadwal_Optimasi_Genetica.csv',mime='text/csv',use_container_width=True)
-
-elif page == 'Jadwal Kuliah':
-    hero('Jadwal terbaik yang berhasil ditemukan',
-         'Lihat penempatan mata kuliah menurut hari, jam, dosen, kelas, dan ruangan. Kamu bisa menyaring dan mengunduh jadwal.',
-         'SCHEDULE VIEW')
-    records=st.session_state['records']
-    if not records:
-        st.info('Belum ada jadwal untuk sesi ini. Jalankan optimasi terlebih dahulu melalui menu **Optimasi AG**.')
-        st.caption('Di folder hasil/ terdapat contoh jadwal dari pengujian sebelumnya, tetapi UI tidak akan menganggapnya sebagai hasil run sesi saat ini.')
-    else:
-        best=st.session_state['best_run']
-        v=best['pelanggaran']
-        a,b,c,d=st.columns(4)
-        a.metric('Dosen bentrok',v['dosen'])
-        b.metric('Kelas bentrok',v['kelas'])
-        c.metric('Ruangan bentrok',v['ruangan'])
-        d.metric('Kapasitas bermasalah',v['kapasitas'])
-        st.write('')
-        section('FILTER JADWAL','Telusuri hasil penjadwalan')
-        a,b,c=st.columns(3)
-        with a: chosen_day=st.selectbox('Hari',['Semua hari']+days)
-        with b: chosen_room=st.selectbox('Ruangan',['Semua ruangan']+[r.nama for r in rooms])
-        with c: chosen_class=st.selectbox('Kelas',['Semua kelas']+sorted({r['Kelas'] for r in records}))
-        filtered=[r for r in records if (chosen_day=='Semua hari' or r['Hari']==chosen_day)
-                  and (chosen_room=='Semua ruangan' or r['Ruangan']==chosen_room)
-                  and (chosen_class=='Semua kelas' or r['Kelas']==chosen_class)]
-        st.dataframe(filtered,hide_index=True,use_container_width=True,height=425,
-                     column_order=['Hari','Jam_Mulai','Jam_Selesai','Mata_Kuliah','SKS','Nama_Dosen','Kelas','Ruangan','Jumlah_Mahasiswa','Kapasitas_Ruang'])
-        st.caption(f'{len(filtered)} dari {len(records)} sesi ditampilkan. Tabel lengkap tersedia pada Excel dan CSV.')
-        l,r=st.columns(2)
-        with l:
-            st.download_button('⬇  Unduh Jadwal CSV',rows_to_csv(filtered),file_name='Jadwal_Terfilter.csv',mime='text/csv',use_container_width=True)
-        with r:
-            try:
-                excel_data = available_excel_bytes(courses,rooms)
-            except Exception as exc:
-                excel_data = None
-                st.warning(f'File Excel belum bisa dibuat: {exc}')
-            if excel_data is not None:
-                st.download_button('⬇  Unduh Semua Hasil Excel', data=excel_data,
-                                   file_name='Hasil_Optimasi_Genetica.xlsx',
-                                   mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                                   use_container_width=True)
-            else:
-                st.info('File Excel belum tersedia. Jalankan optimasi terlebih dahulu.')
-        st.write('')
-        section('TIMETABLE','Matriks jadwal berdasarkan hari × slot')
-        st.caption('Setiap sel bisa berisi beberapa kuliah dari kelas/ruang berbeda. Untuk kuliah multi-SKS, sesi ditampilkan di setiap slot yang dipakai.')
-        occupancy={}
-        for rec in records:
-            start=next(i for i,s in enumerate(slots) if s['ID_Slot']==rec['ID_Slot_Mulai'])
-            for sidx in range(start,start+rec['SKS']):
-                occupancy.setdefault((rec['Hari'],sidx),[]).append(f"{rec['Mata_Kuliah']} · {rec['Ruangan']} · {rec['Kelas']}")
-        matrix=[]
-        for day in days:
-            row={'Hari':day}
-            for j,slot in enumerate(slots):
-                row[f"{slot['Jam_Mulai']}–{slot['Jam_Selesai']}"]='\n'.join(occupancy.get((day,j),[])) or '—'
-            matrix.append(row)
-        st.dataframe(matrix,hide_index=True,use_container_width=True,height=380)
-
-elif page == 'Analisis Pengujian':
-    hero('Bukti pengujian, bukan perkiraan.',
-         'Evaluasi pengaruh proses evolusi: bandingkan 10 run dengan seed berbeda, fitness, waktu komputasi, dan generasi menemukan jadwal valid.',
-         'EXPERIMENTAL RESULTS')
-    runs=st.session_state['runs']
-    if not runs:
-        st.info('Belum ada pengujian sesi ini. Pilih **10 run • UTS** pada menu Optimasi AG agar hasil analisis lengkap.')
-    else:
-        summary=run_rows(runs)
-        a,b,c,d=st.columns(4)
-        a.metric('Total run',len(runs))
-        b.metric('Fitness rata-rata',f'{statistics.mean(r["fitness_terbaik"] for r in runs):.4f}')
-        c.metric('Berhasil fitness 1',f'{sum(r["fitness_terbaik"]==1 for r in runs)}/{len(runs)}')
-        d.metric('Rata-rata waktu',f'{statistics.mean(r["durasi_detik"] for r in runs):.2f} s')
-        st.write('')
-        section('PERBANDINGAN','Ringkasan performa per run')
-        chart=go.Figure()
-        chart.add_trace(go.Bar(x=[f'#{r["Run"]} · {r["Seleksi"][:3]}' for r in summary],
-                               y=[r['Generasi_Valid_Pertama'] if r['Generasi_Valid_Pertama'] is not None else r['Generasi_Terakhir'] for r in summary],
-                               name='Generasi',marker_color=C['violet'],marker_line_width=0))
-        chart.update_xaxes(title='Run / seleksi')
-        chart.update_yaxes(title='Generasi saat jadwal valid ditemukan')
-        st.plotly_chart(graph_theme(chart),use_container_width=True)
-        st.dataframe(summary,hide_index=True,use_container_width=True,height=365)
-        st.write('')
-        st.markdown('### Detail validasi kendala jadwal terbaik')
-        v=st.session_state['best_run']['pelanggaran']
-        st.dataframe([{'Jenis kendala':key.capitalize(),'Jumlah pelanggaran':val} for key,val in v.items()],hide_index=True,use_container_width=True)
-        st.download_button('⬇  Unduh Hasil Pengujian 10 Run (CSV)',rows_to_csv(summary),
-                           file_name='Hasil_Pengujian_Genetica.csv',mime='text/csv',use_container_width=True)
-        if len(runs)<10:
-            st.warning('Saat ini baru 1 run. Dokumen UTS mewajibkan minimal 10 run dengan seed berbeda.')
-
-elif page == 'Dataset & Aturan':
-    hero('Data yang jelas. Hasil yang bisa diperiksa.',
-         'Periksa data 20 mata kuliah, dosen, ruangan dan slot waktu yang digunakan oleh mesin optimasi.',
-         'DATASET EXPLORER')
-    st.warning('Kapasitas ruang dan identitas kelas tertentu adalah asumsi simulasi. Jangan menyebutnya sebagai data resmi.')
-    a,b,c,d=st.tabs(['Mata kuliah','Dosen','Ruangan','Hari & slot'])
-    with a:
-        st.markdown('### 20 mata kuliah unik')
-        data=[{'ID':co.id,'Kode MK':co.kode,'Mata kuliah':co.nama,'Dosen':'; '.join(teachers[d] for d in co.dosen),
-               'Kelas':co.kelas,'Semester':co.semester or '—','SKS':co.sks,'Mahasiswa':co.mahasiswa,
-               'Status kelas':co.status_kelas} for co in courses]
-        st.dataframe(data,hide_index=True,use_container_width=True,height=540)
-        st.download_button('⬇  Data mata kuliah CSV',rows_to_csv(data),file_name='mata_kuliah.csv',mime='text/csv')
-        st.caption(f'{sum(co.status_kelas.startswith("SIMULASI") for co in courses)} mata kuliah masih memiliki kelas simulasi.')
-    with b:
-        st.markdown('### 8 dosen pengampu')
-        rows=[{'ID':tid,'Nama dosen':name,'Jumlah mata kuliah':sum(tid in co.dosen for co in courses)}
-              for tid,name in teachers.items()]
-        st.dataframe(rows,hide_index=True,use_container_width=True)
-    with c:
-        st.markdown('### 5 ruangan')
-        st.dataframe([{'Kode':r.id,'Ruangan':r.nama,'Kapasitas':r.kapasitas,'Status':'SIMULASI'} for r in rooms],
-                     hide_index=True,use_container_width=True)
-        st.info('Ganti kapasitas di **data/ruangan.csv** sesuai data riil jika sudah tersedia, lalu refresh aplikasi. Nilai awal saat ini hanya asumsi.')
-    with d:
-        st.markdown('### 5 hari × 5 slot')
-        st.write('Hari: '+', '.join(days))
-        st.dataframe([{'Slot':s['ID_Slot'],'Mulai':s['Jam_Mulai'],'Selesai':s['Jam_Selesai']} for s in slots],
-                     hide_index=True,use_container_width=True)
-        st.caption('Mata kuliah 2 SKS memakai 2 slot berturutan; 3 SKS memakai 3 slot berturutan (1 slot = 50 menit).')
-    st.divider()
-    section('HARD CONSTRAINT','Aturan penjadwalan')
+if page=='Beranda':
+    hero('Optimasi jadwal kuliah','Algoritma Genetika UAS: fitness berbobot, mutasi adaptif, repair operator, dan eksperimen terkontrol.')
+    for col,label,n in zip(st.columns(4),['Sesi kuliah','Dosen','Ruangan','Slot mingguan'],[len(data.courses),len(data.teachers),len(data.rooms),len(data.days)*len(data.slots)]): col.metric(label,n)
+    st.markdown('### Alur aplikasi')
+    st.markdown('1. Periksa atau unggah dataset.\n2. Jalankan optimasi otomatis atau manual.\n3. Validasi jadwal dan ekspor CSV/Excel.\n4. Jalankan eksperimen parameter dan bandingkan AG UAS dengan AG UTS.')
+    st.markdown('### Fitness berbobot')
+    st.latex(r'F=\frac{1}{1+w_H H+w_P P+w_J J}')
+    st.write('H = total bentrok keras; P = slot mengajar di luar preferensi; J = slot kosong di antara perkuliahan pada hari yang sama. Bobot hard otomatis minimal melebihi batas atas seluruh penalti soft.')
+    st.info('Jadwal valid jika H = 0, walaupun fitness kurang dari 1 karena soft constraint.')
+elif page=='Dataset & Aturan':
+    hero('Dataset dan aturan','Periksa masukan, gunakan data bawaan atau unggah ZIP berisi CSV sesuai skema asli.')
+    st.download_button('Unduh template data UAS (ZIP)',dataset_zip(),file_name='template_data_uas.zip')
+    tabs=st.tabs(['Mata kuliah','Dosen','Ruang','Slot','Preferensi'])
+    with tabs[0]: frame([dict(ID=c.id,Kode=c.kode,Nama=c.nama,Kelas=c.kelas,Semester=c.semester,SKS=c.sks,Peserta=c.mahasiswa,Dosen='; '.join(c.dosen),Status=c.status_kelas) for c in data.courses])
+    with tabs[1]: frame([dict(ID=k,Nama=v) for k,v in data.teachers.items()])
+    with tabs[2]: frame([r.__dict__ for r in data.rooms])
+    with tabs[3]: st.write(', '.join(data.days)); frame(data.slots)
+    with tabs[4]: frame([dict(Dosen=k,Hari=data.days[d],Slot=data.slots[s]['ID_Slot']) for k,p in data.preferences.items() for d,s in sorted(p)])
+    st.markdown('**Hard:** bentrok dosen, kelas, ruangan, kapasitas, dan indeks tidak valid. **Soft:** preferensi dosen dan jeda mahasiswa per kelas per hari. Satu SKS = satu slot 50 menit berurutan. Dosen tanpa data preferensi bebas pada semua slot.')
+elif page=='Optimasi AG':
+    hero('Evolusi jadwal','Mode otomatis atau manual. Algoritma terus mencari solusi soft yang lebih baik setelah jadwal valid ditemukan.')
+    mode=st.radio('Mode konfigurasi',['Otomatis','Manual'],horizontal=True)
+    cfg=UASConfig() if mode=='Otomatis' else controls('opt')
+    st.caption(f'Populasi {cfg.population_size} | Generasi {cfg.max_generations} | Pc {cfg.crossover_rate} | Pm {cfg.mutation_rate} | {cfg.selection} / {cfg.crossover}')
+    method=st.radio('Metode',['AG UAS','AG UTS'],horizontal=True)
+    seed=st.number_input('Seed awal',0,2**31-1,101,key='optseed'); count=st.selectbox('Jumlah run',[1,10,30])
+    if st.button('Jalankan optimasi',type='primary'):
+        progress=st.progress(0); obj=Objective(data,cfg); results=[]
+        for i in range(count):
+            result=(run_uas if method=='AG UAS' else run_baseline)(data,seed+i,cfg,obj); results.append(result); progress.progress((i+1)/count)
+        best=min(results,key=lambda r:r['penalti']); st.session_state['result']=best; st.session_state['runs']=[row(r,cfg,'Optimasi','Optimasi') for r in results]
+    result=st.session_state.get('result')
+    if result:
+        st.subheader('Hasil terakhir: '+result['method']); a,b,c,d=st.columns(4)
+        a.metric('Fitness UAS',f'{result["fitness_terbaik"]:.6f}'); b.metric('Hard',sum(result['pelanggaran'].values())); c.metric('Soft (jumlah)',sum(result['soft'].values())); d.metric('Durasi run terbaik',f'{result["durasi_detik"]:.2f} s')
+        if sum(result['pelanggaran'].values())==0: st.success('Jadwal valid terhadap hard constraint model.')
+        else: st.error('Jadwal belum valid. Masih ada pelanggaran hard.')
+        st.caption(f'Bobot hard efektif {result["hard_weight"]}; grafik AG UTS memakai fitness internal hard-only, berbeda dari skor akhir UAS.')
+        chart(result['history']); frame(st.session_state.get('runs',[]))
+        if st.session_state.get('runs'): st.download_button('Unduh hasil per run',csv_bytes(st.session_state['runs']),'hasil_run.csv')
+elif page=='Jadwal Kuliah':
+    hero('Jadwal terbaik','Tabel hari × slot dan detail hasil optimasi. Unduh jadwal untuk laporan.')
+    r=st.session_state.get('result')
+    if not r: st.info('Jalankan Optimasi AG atau Eksperimen terlebih dahulu.'); st.stop()
+    records=schedule_records(r['jadwal'],*data.args(),data.teachers)
+    total=sum(r['pelanggaran'].values()); st.success('Valid: tidak ada bentrok keras.') if total==0 else st.error(f'Belum valid: {total} pelanggaran hard.')
+    frame([dict(Kendala=k,Jumlah=v) for k,v in {**r['pelanggaran'],**r['soft']}.items()])
+    filter_class=st.selectbox('Filter kelas',['Semua']+sorted({c.kelas for c in data.courses})); filter_room=st.selectbox('Filter ruang',['Semua']+[room.nama for room in data.rooms]); grid=[]
+    for s,slot in enumerate(data.slots):
+        line={'Slot':slot['Jam_Mulai']+'–'+slot['Jam_Selesai']}
+        for i,day in enumerate(data.days):
+            line[day]='\n'.join(f'{c.nama} ({c.kelas}) • {data.rooms[ri].nama}' for c,(di,start,ri) in zip(data.courses,r['jadwal']) if i==di and start<=s<start+c.sks and (filter_class=='Semua' or c.kelas==filter_class) and (filter_room=='Semua' or data.rooms[ri].nama==filter_room)) or '—'
+        grid.append(line)
+    frame(grid); st.subheader('Detail sesi (seluruh jadwal)'); frame(records)
     a,b=st.columns(2)
-    with a:
-        feature('👨‍🏫','Tidak bentrok dosen','Seorang dosen tidak boleh mengampu lebih dari satu sesi di hari dan slot yang sama.')
-        st.write('')
-        feature('🏫','Tidak bentrok ruangan','Satu ruangan tidak boleh digunakan lebih dari satu sesi pada waktu bersamaan.')
-    with b:
-        feature('👨‍🎓','Tidak bentrok kelas','Mahasiswa dalam satu kelompok kelas tidak mendapat dua mata kuliah pada slot yang sama.')
-        st.write('')
-        feature('📏','Kapasitas mencukupi','Jumlah peserta suatu sesi tidak boleh melebihi kapasitas ruangan yang ditugaskan.')
-
+    a.download_button('Unduh CSV jadwal',csv_bytes(records),'jadwal_genetica.csv')
+    b.download_button('Unduh Excel jadwal',create_xlsx({'Jadwal':records,'Hari_x_Slot':grid,'Validasi':[["Kendala","Jumlah"]]+[[k,v] for k,v in {**r['pelanggaran'],**r['soft']}.items()],'Konvergensi':r['history']}),'jadwal_genetica.xlsx')
+elif page=='Eksperimen & Pembanding':
+    hero('Eksperimen terkontrol','OFAT: ubah satu parameter pada satu waktu, pilih konfigurasi terbaik, uji ulang dengan seed baru, dan bandingkan dengan AG UTS.')
+    st.write('Populasi 50/100/200; crossover 0,6/0,8/0,9; mutasi 0,01/0,05/0,1; seleksi roulette/tournament. Delapan konfigurasi unik.')
+    cfg=controls('exp',True); a,b,c=st.columns(3)
+    screen=a.number_input('Run per konfigurasi screening',1,100,5); confirm=b.number_input('Run konfirmasi & pembanding',1,100,30); seed=c.number_input('Seed awal',0,2**31-1,101,key='expseed')
+    st.caption(f'Total {8*screen+2*confirm} run. Proses berjalan di sesi ini dan bisa memerlukan waktu sesuai ukuran data.')
+    if confirm<30: st.warning('Mode pengujian singkat; belum memenuhi minimal 30 run konfigurasi terbaik.')
+    if st.button('Mulai eksperimen',type='primary'):
+        progress=st.progress(0); status=st.empty()
+        def update(i,n,l,m): progress.progress(i/n); status.text(f'{i}/{n} — {l} — {m}')
+        ex=experiment(data,cfg,screen,confirm,seed,update); st.session_state['exp']=ex; st.session_state['result']=ex['best']; st.session_state['runs']=[r for r in ex['rows'] if r['fase']=='Konfirmasi']
+    ex=st.session_state.get('exp')
+    if ex:
+        st.success('Konfigurasi terpilih: '+ex['chosen_label']); st.json(ex['chosen_config']); st.caption(f"Konfirmasi: {ex['confirm_runs']} run/metode; screening: {ex['screen_runs']} run/konfigurasi")
+        if ex['confirm_runs']<30: st.warning('Hasil ini bukan eksperimen akhir UAS (kurang dari 30 run).')
+        frame(ex['summary']); s=pd.DataFrame([r for r in ex['summary'] if r['fase']!='Screening']).set_index('metode'); st.bar_chart(s[['mean_fitness']]); st.bar_chart(s[['mean_durasi_detik']]); st.write('Uji statistik opsional:',ex['statistical_test']); chart(ex['best']['history'])
+        a,b,c=st.columns(3); a.download_button('CSV seluruh run',csv_bytes(ex['rows']),'hasil_eksperimen.csv'); b.download_button('CSV ringkasan',csv_bytes(ex['summary']),'ringkasan_eksperimen.csv'); c.download_button('Excel eksperimen',create_xlsx({'Ringkasan':ex['summary'],'Per_Run':ex['rows'],'Konvergensi':ex['histories'],'Konfigurasi':[['Parameter','Nilai']]+[[k,v] for k,v in ex['chosen_config'].items()]+[['screen_runs',ex['screen_runs']],['confirm_runs',ex['confirm_runs']],['dataset_sha256',identity]],'Uji_Statistik':[['Parameter','Nilai']]+[[k,v] for k,v in ex['statistical_test'].items()]}),'eksperimen_uas.xlsx')
+        st.download_button('CSV konvergensi seluruh run konfirmasi',csv_bytes(ex['histories']),'konvergensi_semua.csv')
 else:
-    hero('Panduan aplikasi & proyek UTS',
-         'Kumpulan langkah sederhana untuk memahami aplikasi, menjalankan demo, dan menjelaskan algoritma saat presentasi.',
-         'USER GUIDE')
-    with st.expander('01 · Bagaimana cara menjalankan di VS Code?',expanded=True):
-        st.code('py -m venv .venv\n.venv\\Scripts\\python.exe -m pip install -r requirements.txt\n.venv\\Scripts\\python.exe -m streamlit run app.py',language='powershell')
-        st.caption('Jalankan dari folder akar proyek pada terminal VS Code (Windows).')
-    with st.expander('02 · Apa yang harus didemokan saat UTS?'):
-        st.markdown('''1. Buka **Dataset & Aturan** dan jelaskan entitas serta hard constraint.  
-2. Buka **Optimasi AG**, pilih **Otomatis** + **10 run** dan jalankan. Tunjukkan opsi Manual bila diminta dosen.  
-3. Jelaskan rumus fitness serta grafik konvergensi.  
-4. Buka **Jadwal Kuliah** untuk cek bentrok dan tabel jadwal.  
-5. Buka **Analisis Pengujian** untuk menunjukkan hasil 10 seed.  
-6. Unduh Excel sebagai bukti hasil.''')
-    with st.expander('03 · Apa beda mode Otomatis dan Manual?'):
-        st.markdown('**Otomatis:** populasi 100, generasi maksimal 350, crossover 85%, mutasi 9% per gen, elitisme 2, seed awal 101. Cocok untuk demo tanpa mengisi konfigurasi. **Manual:** slider dan pilihan operator dapat diubah. Kedua mode menggunakan fungsi AG yang sama dan tetap mendukung 1 atau 10 run.')
-    with st.expander('04 · Apa arti kromosom dan gen?'):
-        st.markdown('**Kromosom** adalah satu alternatif jadwal lengkap yang berisi 20 gen. **Gen** menyimpan `(hari, slot_mulai, ruangan)` untuk satu mata kuliah. Operator genetika memperbaiki kombinasi tersebut.')
-    with st.expander('05 · Apa bedanya roulette, tournament, crossover, mutasi dan elitisme?'):
-        st.markdown('''**Roulette:** peluang terpilih sebanding dengan fitness.  
-**Tournament:** beberapa individu dipilih secara acak lalu diambil yang paling fit.  
-**One-point crossover:** kromosom orang tua dipotong sekali lalu segmen ditukar.  
-**Uniform crossover:** setiap posisi gen memilih dari salah satu orang tua.  
-**Mutasi:** hari, slot, atau ruangan sebuah gen diubah acak.  
-**Elitisme:** individu terbaik dipertahankan langsung ke generasi berikutnya.''')
-    with st.expander('06 · Apakah semua data sudah asli?'):
-        st.markdown('Belum. Nama mata kuliah, dosen, SKS, dan jumlah peserta mengikuti file sumber yang digunakan. **Kapasitas ruangan dan beberapa identitas kelas ditetapkan sebagai simulasi.** Hasil tanpa bentrok valid terhadap model ini, bukan bukti jadwal resmi universitas.')
-    st.info('Kode inti Algoritma Genetika ada di `src/genetic_timetable.py`, sedangkan UI yang kamu lihat ada di `app.py`. Keduanya sebaiknya dipelajari untuk tanya jawab individu.')
+    hero('Panduan GENETICA','Proyek UAS Algoritma Genetika')
+    st.code('python -m pip install -r requirements.txt\npython -m streamlit run app.py',language='bash')
+    st.markdown('**Eksperimen CLI:** `python main.py --screen-runs 5 --confirm-runs 30 --generations 100`\n\n**Dashboard UTS arsip:** `python -m streamlit run app_uts.py`\n\n**Model:** satu gen menyimpan (hari, slot mulai, ruang), satu kromosom menyimpan semua sesi. Mutasi adaptif naik jika tidak ada perbaikan selama 5 generasi berturut-turut. Repair memindahkan gen yang konflik ke kandidat dengan bentrok lebih kecil. Elitisme mempertahankan solusi terbaik.\n\n**Pembanding:** AG UTS asli pada dataset dan parameter yang sama; berhenti saat hard = 0. Skor akhir keduanya dihitung dengan objektif UAS yang sama.\n\nLihat README untuk batasan data, metode eksperimen, dan checklist penyerahan.')

@@ -4,7 +4,7 @@ cd /d "%~dp0"
 title GENETICA - Aplikasi Penjadwalan Kuliah
 
 echo ==========================================
-echo      GENETICA - UTS ALGORITMA GENETIKA
+echo      GENETICA - UAS ALGORITMA GENETIKA
 echo ==========================================
 echo.
 if not exist ".venv\Scripts\python.exe" (
