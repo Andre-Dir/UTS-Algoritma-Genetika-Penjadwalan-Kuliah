@@ -106,7 +106,3 @@ hasil/smoke_test/          hasil uji cepat aktual
 hasil_uts_arsip/           keluaran lama (bukan hasil UAS)
 docs/                      dokumentasi dan checklist
 ```
-
-## 8. Checklist penyerahan
-
-Kode, dataset contoh, skrip eksperimen, UI dan panduan tersedia. Kelompok perlu mengganti/memverifikasi data prodi, menjalankan eksperimen akhir, menulis laporan ilmiah 15–25 halaman (minimal 10 referensi), membuat presentasi 20 menit, video demo 5–7 menit, lembar peer assessment, dan mengunggah repositori GitHub/GitLab serta mengundang dosen `noverara@gmail.com` sebagai kolaborator. File ZIP ini belum mengunggah repo atau mengundang dosen.
