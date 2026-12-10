@@ -102,7 +102,3 @@ hasil/eksperimen_uas_58/   hasil aktual dataset 58
 hasil_uts_arsip/           keluaran lama (bukan hasil UAS)
 docs/                      dokumentasi dan checklist
 ```
-
-## 8. Checklist penyerahan
-
-Kode, dataset final kelompok, skrip eksperimen, UI dan panduan tersedia. Kelompok perlu memverifikasi asumsi data prodi, memperbarui laporan ilmiah 15–25 halaman (minimal 10 referensi), membuat presentasi 20 menit, video demo 5–7 menit, lembar peer assessment, dan mengunggah repositori GitHub/GitLab serta mengundang dosen `noverara@gmail.com` sebagai kolaborator. File ZIP ini belum mengunggah repo atau mengundang dosen.
